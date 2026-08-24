@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="TOWA - 大切な人の声と顔と記憶を、3Dアバターとして永遠に。">
+<title>TOWA | MONDOCOLO STUDIO.</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b0f1a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23e6c67a' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e6c67a'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<style>
+:root{--bg:#0b0f1a;--bg2:#121829;--panel:rgba(18,24,41,.82);--line:rgba(255,255,255,.08);--tx:#eef2ff;--mut:#8b93ad;--gold:#e6c67a;--gold2:#c9a755;--acc:#7aa2ff;--ok:#5fd39a;--ng:#ff6b81;--warn:#ffb85c;--r:18px;--sh:0 20px 60px rgba(0,0,0,.45)}
+[data-theme="warm"]{--bg:#1a1410;--bg2:#241c15;--panel:rgba(36,28,21,.85);--gold:#f0b97a;--gold2:#d49a55;--acc:#ff9e7a}
+[data-theme="sakura"]{--bg:#1c1220;--bg2:#2a1a30;--panel:rgba(42,26,48,.85);--gold:#ffb7c5;--gold2:#e88fa4;--acc:#c98aff}
+[data-theme="light"]{--bg:#f4f5fa;--bg2:#ffffff;--panel:rgba(255,255,255,.9);--line:rgba(0,0,0,.08);--tx:#1c2233;--mut:#6b7390;--gold:#b8892e;--gold2:#8f6a1f;--acc:#3d63ff;--sh:0 20px 60px rgba(30,40,80,.15)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--acc)}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent);z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2em;color:var(--gold)}
+.logo .ring{width:26px;height:26px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center}
+.logo .ring i{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 3s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.5}}
+.hspace{flex:1}
+.pill{padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;backdrop-filter:blur(10px)}
+.pill b{color:var(--tx)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ng)}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+main{position:relative;overflow:hidden;grid-row:2}
+.view{position:absolute;inset:0;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 24px}
+.view.active{display:block}
+#view-home{padding:0}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+#fx{position:absolute;inset:0;pointer-events:none}
+#chatDock{position:absolute;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(0deg,rgba(0,0,0,.6),transparent);display:flex;flex-direction:column;gap:8px;z-index:4}
+#bubble{align-self:center;max-width:min(90%,640px);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 18px;font-size:16px;line-height:1.7;backdrop-filter:blur(14px);box-shadow:var(--sh);transition:opacity .3s,transform .3s;opacity:0;transform:translateY(8px)}
+#bubble.show{opacity:1;transform:none}
+#log{max-height:32vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;mask-image:linear-gradient(0deg,#000 80%,transparent)}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px;backdrop-filter:blur(10px)}
+.msg small{display:block;opacity:.6;font-size:10px;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center}
+.inp{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:12px 16px;outline:none;backdrop-filter:blur(10px);min-width:0}
+.inp:focus{border-color:var(--gold)}
+.ib{width:46px;height:46px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;backdrop-filter:blur(10px);flex:none;transition:transform .15s,background .2s}
+.ib:active{transform:scale(.92)}
+.ib.gold{background:var(--gold);color:#1a1300}
+.ib.rec{background:var(--ng);color:#fff;animation:recpulse 1s infinite}
+@keyframes recpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,129,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,129,0)}}
+.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--tx);backdrop-filter:blur(10px)}
+.chip:active{background:var(--gold);color:#000}
+#sideTools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#stateTag{position:absolute;left:14px;top:12px;z-index:4;display:flex;flex-direction:column;gap:6px}
+nav{display:flex;justify-content:space-around;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:var(--bg2);border-top:1px solid var(--line);z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mut);padding:4px 6px;border-radius:12px;min-width:44px}
+nav button i{font-style:normal;font-size:20px;line-height:1}
+nav button.on{color:var(--gold)}
+h1{font-size:22px;letter-spacing:.05em;margin:8px 0 4px}
+h2{font-size:17px;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+h2 span{font-size:12px;color:var(--mut);font-weight:400}
+h3{font-size:14px;margin:12px 0 6px;color:var(--gold)}
+p.sub{color:var(--mut);font-size:13px;line-height:1.6}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;backdrop-filter:blur(12px)}
+.card.gold{border-color:rgba(230,198,122,.4);background:linear-gradient(135deg,rgba(230,198,122,.12),var(--panel))}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:14px;background:var(--gold);color:#1a1300;font-weight:700;font-size:14px;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:var(--panel);color:var(--tx);border:1px solid var(--line)}
+.btn.danger{background:var(--ng);color:#fff}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4;pointer-events:none}
+label.f{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.in{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+[data-theme="light"] .in{background:#fff}
+.in:focus{border-color:var(--gold)}
+textarea.in{min-height:90px;resize:vertical;line-height:1.6}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.tag.on{background:var(--gold);color:#1a1300;border-color:var(--gold)}
+.stat{text-align:center;padding:12px 6px}
+.stat b{display:block;font-size:26px;color:var(--gold)}
+.stat span{font-size:11px;color:var(--mut)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width .6s}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:10px;align-items:flex-start;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:14px;padding:12px}
+[data-theme="light"] .item{background:#fff}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:700;font-size:14px}
+.item .d{font-size:13px;color:var(--mut);line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.item .m{font-size:11px;color:var(--mut);margin-top:4px}
+.item .acts{display:flex;flex-direction:column;gap:4px}
+.item .acts button{font-size:16px;width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.06)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px;font-size:13px;line-height:1.8}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.thumb{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .cap{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;font-size:10px;background:rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.7);font-size:12px}
+.faceWrap{position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#000;touch-action:none}
+.faceWrap video,.faceWrap img,.faceWrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.faceWrap .guide{position:absolute;left:50%;top:50%;width:52%;height:70%;transform:translate(-50%,-50%);border:2px dashed var(--gold);border-radius:50%;pointer-events:none;opacity:.7}
+.mark{position:absolute;width:22px;height:22px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);display:grid;place-items:center;font-size:9px;font-weight:700;box-shadow:0 0 0 2px rgba(0,0,0,.5);cursor:move;user-select:none}
+.mark.le,.mark.re{background:rgba(122,162,255,.7)}
+.mark.mo{background:rgba(255,107,129,.7)}
+.slider{width:100%;accent-color:var(--gold)}
+.sw{position:relative;width:46px;height:26px;border-radius:99px;background:rgba(255,255,255,.12);flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--gold)}
+.sw.on::after{left:23px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow .l{font-size:14px}
+.setrow .l small{display:block;font-size:11px;color:var(--mut)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,16,.78);backdrop-filter:blur(8px);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}
+.modal{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--sh)}
+.modal h2{margin-top:0}
+.steps{display:flex;gap:4px;margin-bottom:14px}
+.steps i{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.1)}
+.steps i.on{background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%) translateY(20px);background:var(--panel);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;z-index:99;pointer-events:none;backdrop-filter:blur(10px);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.wave{height:56px;width:100%;border-radius:12px;background:rgba(0,0,0,.3)}
+.vbank{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.vclip{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px}
+.vclip .n{font-weight:700;font-size:13px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vclip .r{display:flex;gap:4px;margin-top:6px}
+.vclip .r button{flex:1;padding:5px;border-radius:8px;background:rgba(255,255,255,.08);font-size:12px}
+.timeline{position:relative;padding-left:22px}
+.timeline::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;background:var(--line)}
+.tl{position:relative;margin-bottom:14px}
+.tl::before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.tl .y{font-size:12px;color:var(--gold);font-weight:700}
+.tl .e{font-size:14px;margin-top:2px}
+.kiosk header,.kiosk nav,.kiosk #sideTools,.kiosk #stateTag{display:none!important}
+.kiosk #app{grid-template-rows:0 1fr 0}
+.kiosk #chatDock{opacity:0;transition:.4s}
+.kiosk #chatDock:hover,.kiosk #chatDock:focus-within{opacity:1}
+.clockBig{position:absolute;left:50%;top:4%;transform:translateX(-50%);text-align:center;z-index:3;pointer-events:none;display:none}
+.kiosk .clockBig{display:block}
+.clockBig b{font-size:56px;font-weight:300;letter-spacing:.05em;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.clockBig span{display:block;font-size:14px;color:rgba(255,255,255,.8)}
+.foot{font-size:11px;color:var(--mut);text-align:center;padding:14px 0 0;line-height:1.7}
+.foot b{color:var(--gold);letter-spacing:.1em}
+.lock{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;place-items:center;text-align:center;padding:20px}
+.lock.show{display:grid}
+.lock .pin{display:flex;gap:10px;justify-content:center;margin:20px 0}
+.lock .pin i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gold)}
+.lock .pin i.on{background:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+.pad button{height:72px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:24px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{font-size:11px;color:var(--mut)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;background:rgba(255,255,255,.08);color:var(--mut);margin-left:6px}
+.badge.gold{background:var(--gold);color:#1a1300}
+.hint{font-size:12px;color:var(--mut);background:rgba(255,255,255,.04);border-left:3px solid var(--gold);padding:8px 10px;border-radius:0 10px 10px 0;line-height:1.7;margin:8px 0}
+.emo{display:flex;gap:6px;flex-wrap:wrap}
+.emo button{font-size:22px;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.06)}
+.emo button.on{background:var(--gold)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(0,0,0,.3);padding:2px 6px;border-radius:6px;word-break:break-all}
+pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,0,.35);padding:10px;border-radius:10px;overflow:auto;line-height:1.5;white-space:pre-wrap}
+@media(min-width:900px){#view-home #log{max-height:40vh}.view:not(#view-home){padding:20px max(16px,calc(50% - 480px))}}
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><div class="ring"><i></i></div>TOWA</div>
+  <div class="hspace"></div>
+  <div class="pill" id="pillPersona"><span>👤</span><b id="pName">—</b></div>
+  <div class="pill" id="pillAI"><span class="dot" id="aiDot"></span><span id="aiLabel">ローカル</span></div>
+</header>
+<main>
+  <section class="view active" id="view-home">
+    <div id="stage"></div>
+    <canvas id="fx"></canvas>
+    <div class="clockBig"><b id="clockT">--:--</b><span id="clockD"></span></div>
+    <div id="stateTag"><div class="pill"><span id="moodIcon">🙂</span><span id="moodText">おだやか</span></div><div class="pill" id="lifePill">🕯 <b id="lifeVal">0</b>%</div></div>
+    <div id="sideTools">
+      <button class="ib" id="btnKiosk" title="フォトフレームモード">🖼</button>
+      <button class="ib" id="btnSnap" title="写真を撮る">📷</button>
+      <button class="ib" id="btnRecVideo" title="動画を録画">🎬</button>
+      <button class="ib" id="btnScene" title="背景を変える">🌌</button>
+      <button class="ib" id="btnMute" title="音声ON/OFF">🔊</button>
+      <button class="ib" id="btnFull" title="全画面">⛶</button>
+    </div>
+    <div id="chatDock">
+      <div id="bubble"></div>
+      <div id="log"></div>
+      <div class="quick" id="quick"></div>
+      <div class="row">
+        <button class="ib" id="btnMic" title="声で話す">🎤</button>
+        <input class="inp" id="chatIn" placeholder="話しかけてみてください…" autocomplete="off" enterkeyhint="send">
+        <button class="ib gold" id="btnSend">➤</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-memory">
+    <h1>記憶</h1>
+    <p class="sub">本人の言葉・考え方・思い出を蓄えるほど、アバターは本人らしく話します。</p>
+    <div class="grid3">
+      <div class="card stat"><b id="stMem">0</b><span>記憶</span></div>
+      <div class="card stat"><b id="stQa">0</b><span>問答</span></div>
+      <div class="card stat"><b id="stTl">0</b><span>年表</span></div>
+    </div>
+    <div class="card">
+      <div class="bar"><i id="lifeBar" style="width:0"></i></div>
+      <p class="mini" style="margin-top:6px">アバターの「生命力」— 記憶・声・顔・写真の充実度</p>
+    </div>
+    <div class="row" style="margin-bottom:8px"><input class="in" id="memSearch" placeholder="🔍 記憶を検索"><select class="in" id="memCat" style="width:130px"></select></div>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn sm" id="btnAddMem">＋ 記憶を追加</button><button class="btn sm sec" id="btnAddQa">＋ 問答を追加</button><button class="btn sm sec" id="btnAddTl">＋ 年表に追加</button><button class="btn sm sec" id="btnImportText">📄 文章から一括取込</button></div>
+    <div class="list" id="memList"></div>
+    <h2>年表 <span>人生のできごと</span></h2>
+    <div class="timeline" id="tlList"></div>
+    <h2>大切にしている言葉 <span>口ぐせ・座右の銘</span></h2>
+    <div class="card"><div class="tags" id="phraseList"></div><div class="row" style="margin-top:10px"><input class="in" id="phraseIn" placeholder="例: なんとかなるさ"><button class="btn sm" id="btnAddPhrase">追加</button></div></div>
+  </section>
+
+  <section class="view" id="view-interview">
+    <h1>インタビュー</h1>
+    <p class="sub">アバターが質問します。声で答えるだけで、記憶と声が同時に蓄えられます。</p>
+    <div class="card gold">
+      <div class="row" style="justify-content:space-between"><h3 id="ivCat" style="margin:0">—</h3><span class="badge" id="ivProg">0 / 0</span></div>
+      <p id="ivQ" style="font-size:18px;line-height:1.7;margin:12px 0;min-height:60px">—</p>
+      <canvas class="wave" id="ivWave"></canvas>
+      <textarea class="in" id="ivA" placeholder="回答（音声認識の結果がここに入ります。手で直しても大丈夫）" style="margin-top:10px"></textarea>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn" id="ivRec">🎤 録音して答える</button>
+        <button class="btn sec" id="ivSave">💾 保存して次へ</button>
+        <button class="btn sec" id="ivSkip">スキップ</button>
+        <button class="btn sec" id="ivSpeak">🔈 質問を読み上げ</button>
+      </div>
+    </div>
+    <h2>質問カテゴリ</h2>
+    <div class="tags" id="ivCats"></div>
+    <h2>自分で質問を追加</h2>
+    <div class="row"><input class="in" id="ivCustom" placeholder="家族が聞きたいこと"><button class="btn sm" id="ivAddQ">追加</button></div>
+    <h2>回答済み <span id="ivDoneN"></span></h2>
+    <div class="list" id="ivDone"></div>
+  </section>
+
+  <section class="view" id="view-voice">
+    <h1>声</h1>
+    <p class="sub">本人の声を録音してください。挨拶・呼びかけ・口ぐせが多いほど、返事に本人の声が使われます。</p>
+    <div class="card">
+      <h3>声の設定（合成音声）</h3>
+      <label class="f">音声</label><select class="in" id="ttsVoice"></select>
+      <div class="split"><div><label class="f">高さ <span id="pitchV"></span></label><input type="range" class="slider" id="ttsPitch" min="0.5" max="2" step="0.05"></div><div><label class="f">速さ <span id="rateV"></span></label><input type="range" class="slider" id="ttsRate" min="0.5" max="1.8" step="0.05"></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm sec" id="ttsTest">🔈 試聴</button><span class="mini">録音した声がある場合はそちらを優先して再生します</span></div>
+    </div>
+    <div class="card">
+      <h3>声クローン（外部API）</h3>
+      <p class="mini">Workerに ElevenLabs 等を設定すると、録音から本人そっくりの合成音声を生成できます。</p>
+      <div class="setrow"><div class="l">声クローンを使う<small>Worker /tts が必要</small></div><div class="sw" id="swClone"></div></div>
+      <label class="f">Voice ID</label><input class="in" id="cloneId" placeholder="ElevenLabs voice_id">
+    </div>
+    <div class="card gold">
+      <h3>おすすめの録音フレーズ</h3>
+      <div class="tags" id="vSuggest"></div>
+      <label class="f">このフレーズ（発話内容）</label><input class="in" id="vLabel" placeholder="例: おはよう、元気にしてる？">
+      <canvas class="wave" id="vWave" style="margin-top:10px"></canvas>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="vRec">🎙 録音開始</button><button class="btn sec" id="vStop" disabled>■ 停止</button><button class="btn sec" id="vPlay" disabled>▶ 再生</button><button class="btn sec" id="vSave" disabled>💾 保存</button><span id="vTime" class="mini">00:00</span></div>
+      <label class="f">または音声ファイルを取り込む</label><input type="file" id="vFile" accept="audio/*" class="in">
+    </div>
+    <h2>声のライブラリ <span id="vCount"></span></h2>
+    <div class="vbank" id="vBank"></div>
+  </section>
+
+  <section class="view" id="view-face">
+    <h1>顔</h1>
+    <p class="sub">正面の写真を撮るか選んでください。目と口の位置を合わせると、まばたきと口の動きが本人の顔で再現されます。</p>
+    <div class="card">
+      <div class="faceWrap" id="faceWrap">
+        <video id="faceCam" autoplay playsinline muted class="hidden"></video>
+        <img id="faceImg" class="hidden" alt="">
+        <div class="guide" id="faceGuide"></div>
+        <div class="mark le hidden" id="mLE">L</div><div class="mark re hidden" id="mRE">R</div><div class="mark mo hidden" id="mMO">口</div>
+      </div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap;justify-content:center"><button class="btn" id="fCam">📷 カメラ起動</button><button class="btn sec" id="fShot" disabled>撮影</button><button class="btn sec" id="fFlip">🔄</button><label class="btn sec" for="fFile">🖼 写真を選ぶ</label><input type="file" id="fFile" accept="image/*" class="hidden"></div>
+      <div id="faceEdit" class="hidden">
+        <div class="hint">青い印を左右の目、赤い印を口の中央にドラッグしてください。</div>
+        <label class="f">顔の幅 <span id="fwV"></span></label><input type="range" class="slider" id="fW" min="0.6" max="1.4" step="0.02" value="1">
+        <label class="f">顔の縦 <span id="fhV"></span></label><input type="range" class="slider" id="fH" min="0.6" max="1.4" step="0.02" value="1">
+        <label class="f">明るさ</label><input type="range" class="slider" id="fB" min="0.6" max="1.5" step="0.02" value="1">
+        <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="fApply">✨ アバターに適用</button><button class="btn sec" id="fReset">やり直す</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>アバターの見た目</h3>
+      <label class="f">肌の色</label><input type="color" class="in" id="avSkin" value="#e8bfa0" style="height:44px;padding:4px">
+      <label class="f">髪の色</label><input type="color" class="in" id="avHair" value="#2b1d14" style="height:44px;padding:4px">
+      <label class="f">服の色</label><input type="color" class="in" id="avCloth" value="#3b4a6b" style="height:44px;padding:4px">
+      <label class="f">髪型</label><select class="in" id="avHairStyle"><option value="short">ショート</option><option value="long">ロング</option><option value="bald">なし</option><option value="bun">おだんご</option></select>
+      <div class="setrow"><div class="l">メガネ</div><div class="sw" id="swGlasses"></div></div>
+      <div class="setrow"><div class="l">写真を使わずイラスト風にする</div><div class="sw" id="swNoPhoto"></div></div>
+      <h3>表情プレビュー</h3>
+      <div class="emo" id="emoBtns"></div>
+      <h3>複数の顔写真（角度別・年代別）</h3>
+      <p class="mini">アルバムに顔写真を追加すると、時々表情が切り替わります。</p>
+      <div class="thumbs" id="faceThumbs"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-capsule">
+    <h1>タイムカプセル</h1>
+    <p class="sub">未来の日付や、誰かの誕生日・記念日に開く手紙を残せます。声や動画も添えられます。</p>
+    <div class="card gold">
+      <label class="f">宛先</label><input class="in" id="cpTo" placeholder="例: 娘の花へ">
+      <label class="f">開封日</label><input type="date" class="in" id="cpDate">
+      <label class="f">条件（任意）</label><select class="in" id="cpCond"><option value="date">日付になったら</option><option value="birthday">毎年この日に</option><option value="ask">合言葉を言ったら</option></select>
+      <input class="in" id="cpKey" placeholder="合言葉" style="margin-top:6px" hidden>
+      <label class="f">メッセージ</label><textarea class="in" id="cpMsg" placeholder="伝えたいこと"></textarea>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sec sm" id="cpRec">🎙 声を添える</button><span id="cpRecState" class="mini">なし</span><label class="btn sec sm" for="cpFile">📎 ファイルを添える</label><input type="file" id="cpFile" class="hidden" accept="audio/*,video/*,image/*"></div>
+      <button class="btn wide" id="cpSave" style="margin-top:12px">🔒 封をする</button>
+    </div>
+    <h2>封をした手紙 <span id="cpCount"></span></h2>
+    <div class="list" id="cpList"></div>
+    <h2>記念日 <span>毎年アバターが思い出します</span></h2>
+    <div class="card"><div class="row" style="flex-wrap:wrap"><input class="in" id="anName" placeholder="例: 結婚記念日" style="flex:2"><input type="date" class="in" id="anDate" style="flex:1"><button class="btn sm" id="anAdd">追加</button></div><div class="list" id="anList" style="margin-top:10px"></div></div>
+  </section>
+
+  <section class="view" id="view-album">
+    <h1>アルバム</h1>
+    <p class="sub">写真を追加すると、会話の中でアバターが思い出として語ります。</p>
+    <div class="row" style="margin-bottom:12px;flex-wrap:wrap"><label class="btn" for="alFile">＋ 写真を追加</label><input type="file" id="alFile" accept="image/*" multiple class="hidden"><button class="btn sec" id="alSlide">▶ スライドショー</button></div>
+    <div class="thumbs" id="alGrid"></div>
+    <h2>日記 <span>アバターと過ごした記録</span></h2>
+    <div class="list" id="diaryList"></div>
+  </section>
+
+  <section class="view" id="view-settings">
+    <h1>設定</h1>
+    <div class="card">
+      <h3>プロフィール</h3>
+      <div class="row" style="margin-bottom:8px"><select class="in" id="personaSel"></select><button class="btn sm sec" id="personaNew">＋</button><button class="btn sm danger" id="personaDel">🗑</button></div>
+      <label class="f">名前</label><input class="in" id="pfName">
+      <label class="f">呼び名（アバターが自分をこう呼ぶ）</label><input class="in" id="pfSelf" placeholder="例: おじいちゃん / 母さん">
+      <label class="f">あなた（話し相手）の呼び名</label><input class="in" id="pfYou" placeholder="例: 太郎 / お前">
+      <label class="f">生年月日</label><input type="date" class="in" id="pfBirth">
+      <label class="f">出身・住んでいた場所</label><input class="in" id="pfPlace">
+      <label class="f">職業・やってきたこと</label><input class="in" id="pfJob">
+      <label class="f">性格（選択）</label><div class="tags" id="pfTraits"></div>
+      <label class="f">話し方の特徴</label><textarea class="in" id="pfStyle" placeholder="例: 語尾に「〜だなあ」が多い。方言は信州弁。ゆっくり話す。"></textarea>
+      <label class="f">大切にしてきた価値観</label><textarea class="in" id="pfValues"></textarea>
+      <label class="f">好きなもの</label><input class="in" id="pfLikes" placeholder="例: 蕎麦、山、演歌、囲碁">
+      <label class="f">嫌いなもの</label><input class="in" id="pfDislikes">
+      <label class="f">家族構成</label><textarea class="in" id="pfFamily"></textarea>
+      <button class="btn wide" id="pfSave" style="margin-top:12px">保存</button>
+    </div>
+    <div class="card">
+      <h3>AI（Claude）接続</h3>
+      <p class="mini">Cloudflare Worker のURLを入れると、記憶データを元にClaudeが本人らしく会話します。未設定時はローカル応答。</p>
+      <label class="f">Worker URL</label><input class="in" id="stWorker" placeholder="https://towa-api.xxxx.workers.dev">
+      <label class="f">アクセストークン</label><input class="in" id="stToken" type="password" placeholder="Workerに設定した APP_TOKEN">
+      <label class="f">モデル</label><select class="in" id="stModel"><option value="claude-sonnet-4-5">claude-sonnet-4-5</option><option value="claude-opus-4-1">claude-opus-4-1</option><option value="claude-haiku-4-5">claude-haiku-4-5</option></select>
+      <label class="f">追加の指示（任意）</label><textarea class="in" id="stExtra" placeholder="例: 孫には特に優しく。政治の話はしない。"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="stTest">接続テスト</button><span id="stTestR" class="mini"></span></div>
+    </div>
+    <div class="card">
+      <h3>会話</h3>
+      <div class="setrow"><div class="l">返事を音声で読み上げ</div><div class="sw on" id="swSpeak"></div></div>
+      <div class="setrow"><div class="l">送信後に自動でマイクを開く<small>ハンズフリー会話</small></div><div class="sw" id="swHands"></div></div>
+      <div class="setrow"><div class="l">ウェイクワード「<span id="wakeName">ねえ</span>」で起動<small>マイク常時待機</small></div><div class="sw" id="swWake"></div></div>
+      <div class="setrow"><div class="l">独り言・話しかけ<small>放っておくと時々話しかけます</small></div><div class="sw on" id="swIdleTalk"></div></div>
+      <div class="setrow"><div class="l">記念日・時間帯の挨拶</div><div class="sw on" id="swGreet"></div></div>
+      <div class="setrow"><div class="l">会話を日記に自動記録</div><div class="sw on" id="swDiary"></div></div>
+      <label class="f">会話ログを消す</label><button class="btn sm sec" id="btnClearLog">履歴をクリア</button>
+    </div>
+    <div class="card">
+      <h3>表示</h3>
+      <label class="f">テーマ</label><select class="in" id="stTheme"><option value="">ミッドナイト</option><option value="warm">ウォーム</option><option value="sakura">サクラ</option><option value="light">ライト</option></select>
+      <label class="f">背景シーン</label><select class="in" id="stScene"><option value="stars">星空</option><option value="sakura">桜</option><option value="sunset">夕暮れ</option><option value="snow">雪</option><option value="fireflies">蛍</option><option value="plain">シンプル</option><option value="photo">アルバム写真</option></select>
+      <label class="f">アバターのカメラ距離</label><input type="range" class="slider" id="stZoom" min="3" max="8" step="0.1" value="4.2">
+      <div class="setrow"><div class="l">視線がマウス/指を追う</div><div class="sw on" id="swTrack"></div></div>
+      <div class="setrow"><div class="l">文字サイズ 大</div><div class="sw" id="swBig"></div></div>
+    </div>
+    <div class="card">
+      <h3>セキュリティ</h3>
+      <div class="setrow"><div class="l">起動時に暗証番号<small>4桁</small></div><div class="sw" id="swPin"></div></div>
+      <input class="in" id="stPin" placeholder="4桁の数字" inputmode="numeric" maxlength="4">
+      <div class="setrow"><div class="l">ゲストモード<small>閲覧と会話のみ。編集不可</small></div><div class="sw" id="swGuest"></div></div>
+    </div>
+    <div class="card">
+      <h3>バックアップ・同期</h3>
+      <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="bkExport">📦 全データを書き出し</button><label class="btn sm sec" for="bkFile">📥 読み込み</label><input type="file" id="bkFile" accept=".towa,.json" class="hidden"><button class="btn sm sec" id="bkShare">🔗 共有リンク</button></div>
+      <label class="f">書き出し用パスワード（暗号化。空なら平文）</label><input class="in" id="bkPass" type="password">
+      <h3>クラウド同期（JSONBin）</h3>
+      <label class="f">Bin ID</label><input class="in" id="jbId"><label class="f">X-Master-Key</label><input class="in" id="jbKey" type="password">
+      <div class="row" style="margin-top:8px"><button class="btn sm sec" id="jbPush">⬆ 送信</button><button class="btn sm sec" id="jbPull">⬇ 受信</button><span class="mini" id="jbState"></span></div>
+      <p class="mini" style="margin-top:8px">※ 音声・画像はサイズが大きいため端末内に保存され、JSONBinにはテキスト情報のみ同期されます。完全なバックアップは「全データを書き出し」を使ってください。</p>
+    </div>
+    <div class="card">
+      <h3>プラン</h3>
+      <div class="setrow"><div class="l">現在のプラン</div><span class="badge gold" id="planBadge">FREE</span></div>
+      <p class="mini">PREMIUM: 声クローン・複数プロフィール無制限・4K動画書き出し・家族共有</p>
+      <div class="row" style="margin-top:8px"><input class="in" id="licKey" placeholder="ライセンスキー"><button class="btn sm" id="licApply">適用</button></div>
+      <a id="licBuy" href="#" target="_blank" class="mini">→ PREMIUMを購入</a>
+    </div>
+    <div class="card">
+      <h3>このアプリについて</h3>
+      <p class="sub">TOWA — 永遠に生き続けるあなた。<br>声・顔・記憶を残し、3Dアバターとして家族と会話し続けるためのアプリ。</p>
+      <p class="mini" style="margin-top:8px">Version <span id="verLabel"></span></p>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm sec" id="btnLicense">利用規約・著作権</button><button class="btn sm sec" id="btnInstall">📲 ホーム画面に追加</button><button class="btn sm danger" id="btnWipe">全データ削除</button></div>
+    </div>
+    <div class="foot">© <span id="yr"></span> <b>MONDOCOLO STUDIO.</b> All rights reserved.<br>TOWA is a trademark of MONDOCOLO STUDIO.</div>
+  </section>
+</main>
+<nav>
+  <button data-v="home" class="on"><i>💬</i>会話</button>
+  <button data-v="memory"><i>📖</i>記憶</button>
+  <button data-v="interview"><i>🎙</i>取材</button>
+  <button data-v="voice"><i>🔊</i>声</button>
+  <button data-v="face"><i>🙂</i>顔</button>
+  <button data-v="capsule"><i>⏳</i>手紙</button>
+  <button data-v="album"><i>🖼</i>写真</button>
+  <button data-v="settings"><i>⚙️</i>設定</button>
+</nav>
+</div>
+
+<div class="overlay" id="ovOnboard">
+  <div class="modal">
+    <div class="steps" id="obSteps"><i class="on"></i><i></i><i></i><i></i></div>
+    <div id="obPage"></div>
+  </div>
+</div>
+<div class="overlay" id="ovModal"><div class="modal" id="modalBody"></div></div>
+<div class="lock" id="lock"><div><div class="logo" style="justify-content:center"><div class="ring"><i></i></div>TOWA</div><p class="sub" style="margin-top:10px">暗証番号を入力</p><div class="pin" id="pinDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pinPad"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const VERSION="1.0.0";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const now=()=>Date.now();
+const fmtD=t=>new Date(t).toLocaleDateString("ja-JP",{year:"numeric",month:"short",day:"numeric"});
+const fmtT=t=>new Date(t).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let toastT;
+function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),ms)}
+
+const DB={
+  db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open("towa",3);r.onupgradeneeded=e=>{const d=e.target.result;["kv","personas","memories","voices","photos","capsules","diary","chat"].forEach(n=>{if(!d.objectStoreNames.contains(n)){const s=d.createObjectStore(n,{keyPath:"id"});if(n!=="kv")s.createIndex("p","p")}})};r.onsuccess=e=>{this.db=e.target.result;res()};r.onerror=()=>rej(r.error)})},
+  tx(n,m="readonly"){return this.db.transaction(n,m).objectStore(n)},
+  put(n,v){return new Promise((res,rej)=>{const r=this.tx(n,"readwrite").put(v);r.onsuccess=()=>res(v);r.onerror=()=>rej(r.error)})},
+  get(n,id){return new Promise((res,rej)=>{const r=this.tx(n).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  del(n,id){return new Promise((res,rej)=>{const r=this.tx(n,"readwrite").delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
+  all(n,p){return new Promise((res,rej)=>{const s=this.tx(n);const r=p?s.index("p").getAll(p):s.getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})},
+  clear(n){return new Promise((res,rej)=>{const r=this.tx(n,"readwrite").clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})},
+  async kvGet(k,d){const v=await this.get("kv",k);return v?v.v:d},
+  kvSet(k,v){return this.put("kv",{id:k,v})}
+};
+
+const S={
+  settings:{worker:"",token:"",model:"claude-sonnet-4-5",extra:"",speak:true,hands:false,wake:false,idleTalk:true,greet:true,diary:true,theme:"",scene:"stars",zoom:4.2,track:true,big:false,pin:"",pinOn:false,guest:false,ttsVoice:"",ttsPitch:1,ttsRate:1,clone:false,cloneId:"",jbId:"",jbKey:"",plan:"FREE",muted:false,personaId:""},
+  persona:null,personas:[],memories:[],voices:[],photos:[],capsules:[],diary:[],chat:[],
+  blobUrls:new Map()
+};
+const TRAITS=["優しい","頑固","おおらか","心配性","冗談好き","無口","世話好き","負けず嫌い","のんびり","几帳面","涙もろい","豪快","照れ屋","勉強家","職人気質","甘えん坊"];
+const EMOS={neutral:"🙂",happy:"😊",laugh:"😄",sad:"😢",surprised:"😮",think:"🤔",angry:"😠",love:"🥰",sleepy:"😴",wink:"😉"};
+const MOODS={neutral:"おだやか",happy:"うれしい",laugh:"大笑い",sad:"しんみり",surprised:"びっくり",think:"考え中",angry:"ぷんぷん",love:"愛おしい",sleepy:"ねむい",wink:"ご機嫌"};
+const CATS=["思い出","価値観","家族","仕事","趣味","食べ物","場所","アドバイス","秘密","その他"];
+
+function blobUrl(id,blob){if(S.blobUrls.has(id))return S.blobUrls.get(id);const u=URL.createObjectURL(blob);S.blobUrls.set(id,u);return u}
+
+function newPersona(name="わたし"){return{id:uid(),name,self:"",you:"",birth:"",place:"",job:"",traits:[],style:"",values:"",likes:"",dislikes:"",family:"",phrases:[],timeline:[],anniv:[],face:null,avatar:{skin:"#e8bfa0",hair:"#2b1d14",cloth:"#3b4a6b",hairStyle:"short",glasses:false,noPhoto:false},ivDone:{},ivCustom:[],created:now()}}
+
+async function loadAll(){
+  const s=await DB.kvGet("settings");if(s)Object.assign(S.settings,s);
+  S.personas=await DB.all("personas");
+  if(!S.personas.length){const p=newPersona();await DB.put("personas",p);S.personas=[p];S.settings.personaId=p.id;await saveSettings();S.firstRun=true}
+  S.persona=S.personas.find(p=>p.id===S.settings.personaId)||S.personas[0];S.settings.personaId=S.persona.id;
+  await loadPersonaData();
+}
+async function loadPersonaData(){
+  const p=S.persona.id;
+  [S.memories,S.voices,S.photos,S.capsules,S.diary,S.chat]=await Promise.all(["memories","voices","photos","capsules","diary","chat"].map(n=>DB.all(n,p)));
+  S.memories.sort((a,b)=>b.t-a.t);S.diary.sort((a,b)=>b.t-a.t);S.chat.sort((a,b)=>a.t-b.t);S.chat=S.chat.slice(-200);
+}
+const saveSettings=()=>DB.kvSet("settings",S.settings);
+const savePersona=()=>DB.put("personas",S.persona);
+function guestBlock(){if(S.settings.guest){toast("ゲストモードでは編集できません");return true}return false}
+const AV={
+  ready:false,emotion:"neutral",talk:0,blink:0,nextBlink:2,look:{x:0,y:0},target:{x:0,y:0},faceImg:null,skinSample:"#e8bfa0",t:0,nod:0,shake:0,bob:0,
+  init(){
+    const el=$("#stage");this.W=el.clientWidth;this.H=el.clientHeight;
+    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setSize(this.W,this.H);el.appendChild(this.renderer.domElement);
+    this.scene=new THREE.Scene();
+    this.camera=new THREE.PerspectiveCamera(32,this.W/this.H,.1,100);this.camera.position.set(0,-.25,S.settings.zoom);this.camera.lookAt(0,-.3,0);
+    const amb=new THREE.HemisphereLight(0xffffff,0x334466,.65);this.scene.add(amb);
+    const key=new THREE.DirectionalLight(0xfff1dc,.75);key.position.set(1.5,2.5,2.5);this.scene.add(key);
+    const rim=new THREE.DirectionalLight(0x7aa2ff,.7);rim.position.set(-2,1,-2);this.scene.add(rim);
+    const fill=new THREE.PointLight(0xe6c67a,.5,10);fill.position.set(-1.5,0,2);this.scene.add(fill);
+    this.root=new THREE.Group();this.scene.add(this.root);
+    this.build();
+    this.fc=document.createElement("canvas");this.fc.width=this.fc.height=512;this.fx=this.fc.getContext("2d");
+    this.tex=new THREE.CanvasTexture(this.fc);this.tex.minFilter=THREE.LinearFilter;this.faceMat.map=this.tex;this.faceMat.needsUpdate=true;
+    window.addEventListener("resize",()=>this.resize());
+    const mv=e=>{if(!S.settings.track)return;const p=e.touches?e.touches[0]:e;this.target.x=(p.clientX/innerWidth-.5)*2;this.target.y=(p.clientY/innerHeight-.5)*2};
+    window.addEventListener("mousemove",mv);window.addEventListener("touchmove",mv,{passive:true});
+    this.ready=true;this.loop();
+  },
+  resize(){const el=$("#stage");this.W=el.clientWidth||innerWidth;this.H=el.clientHeight||innerHeight;this.camera.aspect=this.W/this.H;this.camera.updateProjectionMatrix();this.renderer.setSize(this.W,this.H)},
+  build(){
+    while(this.root.children.length)this.root.remove(this.root.children[0]);
+    const av=S.persona.avatar;
+    const skin=new THREE.MeshStandardMaterial({color:av.skin,roughness:.65,metalness:0});
+    const hairM=new THREE.MeshStandardMaterial({color:av.hair,roughness:.85});
+    const clothM=new THREE.MeshStandardMaterial({color:av.cloth,roughness:.9});
+    this.skinM=skin;this.hairM=hairM;this.clothM=clothM;
+    const body=new THREE.Group();this.body=body;this.root.add(body);
+    const torso=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.9,32),clothM);torso.position.y=-1.15;body.add(torso);
+    const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.42,32,16,0,Math.PI*2,0,Math.PI/2),clothM);shoulders.position.y=-.7;shoulders.scale.set(1.35,.55,1);body.add(shoulders);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.35,24),skin);neck.position.y=-.62;body.add(neck);
+    const collar=new THREE.Mesh(new THREE.TorusGeometry(.2,.04,12,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}));collar.rotation.x=Math.PI/2;collar.position.y=-.72;body.add(collar);
+    const head=new THREE.Group();this.head=head;body.add(head);head.position.y=-.1;
+    const skull=new THREE.Mesh(new THREE.SphereGeometry(.5,48,48),skin);skull.scale.set(1,1.18,1);head.add(skull);
+    this.faceMat=new THREE.MeshStandardMaterial({transparent:true,roughness:.65,alphaTest:.02});
+    const face=new THREE.Mesh(new THREE.SphereGeometry(.505,48,48,Math.PI*.62,Math.PI*.76,Math.PI*.16,Math.PI*.7),this.faceMat);face.scale.set(1,1.18,1);face.rotation.y=-Math.PI/2;head.add(face);this.face=face;
+    [-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,16,16),skin);ear.position.set(.5*s,-.02,0);ear.scale.set(.5,1,.8);head.add(ear)});
+    if(av.hairStyle!=="bald"){
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.53,48,32,0,Math.PI*2,0,Math.PI*.4),hairM);cap.scale.set(1,1.15,1);cap.position.y=.04;head.add(cap);
+      if(av.hairStyle==="long"){const back=new THREE.Mesh(new THREE.CylinderGeometry(.5,.42,.9,32,1,false,0,Math.PI),hairM);back.rotation.y=Math.PI/2;back.position.set(0,-.35,-.05);back.scale.set(1,1,.9);head.add(back)}
+      if(av.hairStyle==="bun"){const bun=new THREE.Mesh(new THREE.SphereGeometry(.2,24,24),hairM);bun.position.set(0,.6,-.25);head.add(bun)}
+    }
+    if(av.glasses){const gm=new THREE.MeshStandardMaterial({color:0x222222,metalness:.6,roughness:.3});[-.17,.17].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.12,.012,8,32),gm);r.position.set(x,.05,.49);head.add(r)});const br=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.12,8),gm);br.rotation.z=Math.PI/2;br.position.set(0,.05,.5);head.add(br)}
+    const gc=document.createElement("canvas");gc.width=gc.height=256;const gx=gc.getContext("2d");const gg=gx.createRadialGradient(128,128,20,128,128,128);gg.addColorStop(0,"rgba(230,198,122,.55)");gg.addColorStop(1,"rgba(230,198,122,0)");gx.fillStyle=gg;gx.fillRect(0,0,256,256);this.glow=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));this.glow.position.set(0,-.2,-1.2);this.root.add(this.glow);
+    if(this.tex){this.faceMat.map=this.tex;this.faceMat.needsUpdate=true}
+  },
+  setColors(){this.build()},
+  async setFace(face){
+    this.faceData=face;this.faceImg=null;this.base=null;
+    if(face&&face.blob){const img=new Image();img.src=blobUrl("face-"+face.id,face.blob);await img.decode().catch(()=>{});this.faceImg=img;
+      const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");const cx=face.le.x*img.naturalWidth,cy=(face.le.y+(face.mo.y-face.le.y)*.55)*img.naturalHeight;x.drawImage(img,cx-10,cy-10,20,20,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;this.skinSample=`rgb(${r/n|0},${g/n|0},${b/n|0})`}
+    this.drawFace(true);
+  },
+  buildBase(){
+    const W=512,EY=.42,EX=.15,f=this.faceData,img=this.faceImg,iw=img.naturalWidth,ih=img.naturalHeight;
+    const c=document.createElement("canvas");c.width=c.height=W;const x=c.getContext("2d");
+    const lx=f.le.x*iw,ly=f.le.y*ih,rx=f.re.x*iw,ry=f.re.y*ih;
+    const ed=Math.hypot(rx-lx,ry-ly)||1,ang=Math.atan2(ry-ly,rx-lx);
+    const sc=(EX*2*W)/ed*(f.w||1);
+    x.save();x.translate(W/2,EY*W);x.rotate(-ang);x.scale(sc,sc*(f.h||1));x.translate(-(lx+rx)/2,-(ly+ry)/2);
+    x.drawImage(img,0,0);x.restore();
+    if((f.b||1)!==1){const d=x.getImageData(0,0,W,W),p=d.data,k=f.b;for(let i=0;i<p.length;i+=4){p[i]=Math.min(255,p[i]*k);p[i+1]=Math.min(255,p[i+1]*k);p[i+2]=Math.min(255,p[i+2]*k)}x.putImageData(d,0,0)}
+    x.globalCompositeOperation="destination-in";
+    const g=x.createRadialGradient(W/2,W*.5,W*.22,W/2,W*.5,W*.5);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.75,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");
+    x.fillStyle=g;x.beginPath();x.ellipse(W/2,W*.5,W*.44,W*.52,0,0,Math.PI*2);x.fill();
+    this.base=c;
+  },
+  drawFace(force){
+    const x=this.fx,W=512,av=S.persona.avatar,em=this.emotion,blink=this.blink,open=this.talk;
+    x.clearRect(0,0,W,W);
+    const usePhoto=this.faceImg&&this.faceData&&!av.noPhoto;
+    const EY=.42,EX=.15,MY=.7;
+    if(usePhoto){
+      if(!this.base)this.buildBase();
+      x.drawImage(this.base,0,0);
+      const squint=(em==="happy"||em==="laugh")?.35:em==="sleepy"?.7:em==="wink"?0:0;
+      [[W/2-EX*W,EY*W,em==="wink"?1:0],[W/2+EX*W,EY*W,0]].forEach(([ex,ey,wk])=>{const b=Math.max(blink,squint,wk);if(b<=0.02)return;x.fillStyle=this.skinSample;x.globalAlpha=Math.min(1,b*1.2);x.beginPath();x.ellipse(ex,ey-EX*W*.32*(1-b)*0,EX*W*.62,EX*W*.34*b,0,0,Math.PI*2);x.fill();x.globalAlpha=1});
+      if(open>.03){const mw=EX*W*.62*(1+open*.25),mh=EX*W*.5*open;x.fillStyle="#3a1414";x.beginPath();x.ellipse(W/2,MY*W+mh*.5,mw,mh,0,0,Math.PI*2);x.fill();x.fillStyle="#f4efe6";x.beginPath();x.ellipse(W/2,MY*W-mh*.05+mh*.5-mh*.45,mw*.8,mh*.22,0,0,Math.PI);x.fill();x.fillStyle="#b33a3a";x.globalAlpha=.55;x.beginPath();x.ellipse(W/2,MY*W+mh*.95,mw*.9,mh*.18,0,0,Math.PI*2);x.fill();x.globalAlpha=1}
+    }else{
+      x.fillStyle=av.skin;x.beginPath();x.ellipse(W/2,W/2,W*.46,W*.54,0,0,Math.PI*2);x.fill();
+      x.fillStyle="rgba(255,150,140,.25)";[[W*.25,W*.6],[W*.75,W*.6]].forEach(([cx,cy])=>{x.beginPath();x.ellipse(cx,cy,W*.08,W*.05,0,0,Math.PI*2);x.fill()});
+      const browY=EY*W-EX*W*.7,browT=em==="angry"?.12:em==="sad"?-.12:em==="surprised"?-.18:em==="think"?.06:0;
+      x.strokeStyle=av.hair;x.lineWidth=W*.018;x.lineCap="round";
+      [[W/2-EX*W,-1],[W/2+EX*W,1]].forEach(([bx,s])=>{x.beginPath();x.moveTo(bx-EX*W*.55,browY+browT*W*s*-1*(em==="think"&&s>0?-1:1));x.quadraticCurveTo(bx,browY-W*.02+(em==="surprised"?-W*.03:0),bx+EX*W*.55,browY+browT*W*s);x.stroke()});
+      const squint=(em==="happy"||em==="laugh")?.6:em==="sleepy"?.75:0;
+      [[W/2-EX*W,em==="wink"],[W/2+EX*W,false]].forEach(([ex,wk])=>{const ey=EY*W,b=Math.max(blink,squint,wk?1:0);const eh=W*.055*(1-b)+(em==="surprised"?W*.02:0);
+        x.fillStyle="#fff";x.beginPath();x.ellipse(ex,ey,W*.075,Math.max(eh,W*.004),0,0,Math.PI*2);x.fill();
+        if(b<.9){x.fillStyle="#2a1d16";x.beginPath();x.ellipse(ex+this.look.x*W*.02,ey+this.look.y*W*.012,W*.035,Math.min(W*.045,eh),0,0,Math.PI*2);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(ex+W*.012+this.look.x*W*.02,ey-W*.012,W*.011,0,Math.PI*2);x.fill()}
+        if(b>=.9||squint>.5){x.strokeStyle="#2a1d16";x.lineWidth=W*.012;x.beginPath();x.moveTo(ex-W*.07,ey);x.quadraticCurveTo(ex,ey+(squint?-W*.03:W*.02),ex+W*.07,ey);x.stroke()}
+      });
+      x.fillStyle="rgba(0,0,0,.12)";x.beginPath();x.ellipse(W/2,W*.57,W*.03,W*.05,0,0,Math.PI*2);x.fill();
+      const my=MY*W,mw=W*.09*(em==="laugh"?1.3:1),curve=em==="happy"||em==="laugh"||em==="love"||em==="wink"?W*.06:em==="sad"?-W*.04:em==="angry"?-W*.02:0;
+      if(open>.03){const mh=W*.07*open;x.fillStyle="#3a1414";x.beginPath();x.ellipse(W/2,my+mh*.3,mw*(1+open*.2),mh,0,0,Math.PI*2);x.fill();x.fillStyle="#f4efe6";x.fillRect(W/2-mw*.7,my+mh*.3-mh*.9,mw*1.4,mh*.3)}
+      else{x.strokeStyle="#8a3a3a";x.lineWidth=W*.014;x.beginPath();x.moveTo(W/2-mw,my);x.quadraticCurveTo(W/2,my+curve,W/2+mw,my);x.stroke();if(em==="surprised"){x.fillStyle="#3a1414";x.beginPath();x.ellipse(W/2,my,W*.035,W*.05,0,0,Math.PI*2);x.fill()}}
+      if(em==="love"){x.fillStyle="#ff6b81";x.font=`${W*.08}px serif`;x.fillText("♥",W*.78,W*.36)}
+    }
+    this.tex.needsUpdate=true;
+  },
+  setEmotion(e){if(!EMOS[e])e="neutral";this.emotion=e;$("#moodIcon").textContent=EMOS[e];$("#moodText").textContent=MOODS[e];if(e==="laugh")this.bob=1;if(e==="sad")this.nod=-1;if(e==="angry")this.shake=1;if(e==="happy")this.nod=1;this.drawFace()},
+  loop(){
+    requestAnimationFrame(()=>this.loop());
+    const dt=1/60;this.t+=dt;
+    this.nextBlink-=dt;if(this.nextBlink<0){this.blinkAnim=0;this.nextBlink=2+Math.random()*4}
+    if(this.blinkAnim!==undefined){this.blinkAnim+=dt*9;this.blink=Math.sin(Math.min(this.blinkAnim,Math.PI));if(this.blinkAnim>=Math.PI){this.blinkAnim=undefined;this.blink=0}}
+    let ta=0;
+    if(VOICE.speaking){ta=VOICE.amp();if(ta<0)ta=(.35+.35*Math.abs(Math.sin(this.t*11))+.2*Math.abs(Math.sin(this.t*17)))*(Math.sin(this.t*3)>-.7?1:.1)}
+    this.talk+= (ta-this.talk)*.45;
+    this.look.x+=(this.target.x-this.look.x)*.08;this.look.y+=(this.target.y-this.look.y)*.08;
+    const breathe=Math.sin(this.t*1.4)*.012;
+    this.body.scale.set(1,1+breathe,1);this.body.position.y=Math.sin(this.t*.9)*.01;
+    let ry=this.look.x*.35+Math.sin(this.t*.5)*.03,rx=this.look.y*.22+Math.sin(this.t*.7)*.02,rz=Math.sin(this.t*.4)*.015;
+    if(this.emotion==="think"){rz+=.12;rx-=.05}
+    if(this.emotion==="sad"){rx+=.12}
+    if(this.emotion==="sleepy"){rx+=.2;rz+=.08}
+    if(this.emotion==="love"||this.emotion==="happy"){rz+=Math.sin(this.t*2)*.05}
+    if(this.nod){rx+=Math.sin(this.t*12)*.08*this.nod;this.nod*=.97;if(Math.abs(this.nod)<.02)this.nod=0}
+    if(this.shake){ry+=Math.sin(this.t*14)*.15*this.shake;this.shake*=.96;if(this.shake<.02)this.shake=0}
+    if(this.bob){this.head.position.y=-.1+Math.abs(Math.sin(this.t*10))*.05*this.bob;this.bob*=.97;if(this.bob<.02){this.bob=0;this.head.position.y=-.1}}
+    if(VOICE.speaking){rx+=Math.sin(this.t*5)*.02;ry+=Math.sin(this.t*3.3)*.03}
+    this.head.rotation.set(rx,ry,rz);
+    this.root.rotation.y=this.look.x*.08;
+    this.glow.material.opacity=.35+Math.abs(Math.sin(this.t*.8))*.2;this.glow.scale.setScalar(1+Math.sin(this.t*.8)*.05);
+    if(this.blink>0||this.talk>.01||this.blinkAnim!==undefined||(this.t*60|0)%6===0)this.drawFace();
+    this.camera.position.z+=(S.settings.zoom-this.camera.position.z)*.05;
+    this.renderer.render(this.scene,this.camera);
+  },
+  snapshot(){return this.renderer.domElement.toDataURL("image/png")}
+};
+
+const FX={
+  init(){this.c=$("#fx");this.x=this.c.getContext("2d");this.parts=[];this.resize();window.addEventListener("resize",()=>this.resize());this.loop()},
+  resize(){this.c.width=innerWidth*Math.min(devicePixelRatio,2);this.c.height=innerHeight*Math.min(devicePixelRatio,2);this.c.style.width=innerWidth+"px";this.c.style.height=innerHeight+"px"},
+  seed(){const s=S.settings.scene,n={stars:160,sakura:40,snow:90,fireflies:35,sunset:20,plain:0,photo:0}[s]||0;this.parts=[];for(let i=0;i<n;i++)this.parts.push(this.mk(s,true));this.bgImg=null;if(s==="photo"&&S.photos.length){const p=pick(S.photos);const img=new Image();img.src=blobUrl("ph-"+p.id,p.blob);img.onload=()=>this.bgImg=img}},
+  mk(s,init){const W=this.c.width,H=this.c.height;const r=Math.random;return{x:r()*W,y:init?r()*H:-20,vx:(r()-.5)*.4,vy:s==="sakura"?.6+r():s==="snow"?.4+r()*.6:s==="fireflies"?(r()-.5)*.3:0,r:s==="stars"?r()*1.6+.3:s==="sakura"?4+r()*5:s==="snow"?1.5+r()*3:s==="fireflies"?2+r()*2:s==="sunset"?40+r()*80:1,a:r()*Math.PI*2,sp:.5+r()*2,ph:r()*Math.PI*2}},
+  loop(){requestAnimationFrame(()=>this.loop());const s=S.settings.scene,x=this.x,W=this.c.width,H=this.c.height,t=performance.now()/1000;x.clearRect(0,0,W,H);
+    if(s==="sunset"){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(30,20,60,.5)");g.addColorStop(.6,"rgba(200,90,60,.22)");g.addColorStop(1,"rgba(255,180,90,.25)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+    if(s==="photo"&&this.bgImg){x.globalAlpha=.35;const im=this.bgImg,sc=Math.max(W/im.width,H/im.height);x.drawImage(im,(W-im.width*sc)/2,(H-im.height*sc)/2,im.width*sc,im.height*sc);x.globalAlpha=1;const g=x.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.8);g.addColorStop(0,"rgba(11,15,26,0)");g.addColorStop(1,"rgba(11,15,26,.9)");x.fillStyle=g;x.fillRect(0,0,W,H)}
+    if(s==="plain"||s==="photo")return;
+    const dpr=Math.min(devicePixelRatio,2);
+    for(const p of this.parts){
+      if(s==="stars"){const tw=.4+.6*Math.abs(Math.sin(t*p.sp+p.ph));x.fillStyle=`rgba(255,240,210,${tw})`;x.beginPath();x.arc(p.x,p.y,p.r*dpr,0,Math.PI*2);x.fill();continue}
+      if(s==="sunset"){x.fillStyle=`rgba(255,210,150,${.03+.03*Math.sin(t*p.sp+p.ph)})`;x.beginPath();x.arc(p.x,p.y,p.r*dpr,0,Math.PI*2);x.fill();continue}
+      p.x+=p.vx*dpr+Math.sin(t*p.sp+p.ph)*.4*dpr;p.y+=p.vy*dpr;p.a+=.02;
+      if(s==="fireflies"){p.y+=Math.cos(t*p.sp*.7+p.ph)*.3*dpr;const gl=.3+.7*Math.abs(Math.sin(t*p.sp+p.ph));x.fillStyle=`rgba(190,255,120,${gl})`;x.shadowColor="rgba(190,255,120,.9)";x.shadowBlur=12*gl;x.beginPath();x.arc(p.x,p.y,p.r*dpr,0,Math.PI*2);x.fill();x.shadowBlur=0}
+      else if(s==="sakura"){x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle="rgba(255,183,197,.85)";x.beginPath();x.ellipse(0,0,p.r*dpr,p.r*.6*dpr,0,0,Math.PI*2);x.fill();x.restore()}
+      else if(s==="snow"){x.fillStyle="rgba(255,255,255,.85)";x.beginPath();x.arc(p.x,p.y,p.r*dpr,0,Math.PI*2);x.fill()}
+      if(p.y>H+20||p.x<-30||p.x>W+30)Object.assign(p,this.mk(s,false));
+    }
+  }
+};
+const VOICE={
+  speaking:false,ctx:null,analyser:null,data:null,voices:[],
+  init(){const load=()=>{this.voices=speechSynthesis.getVoices().filter(v=>/ja|JP/i.test(v.lang)).concat(speechSynthesis.getVoices().filter(v=>!/ja|JP/i.test(v.lang)));this.fillVoiceSel()};load();speechSynthesis.onvoiceschanged=load},
+  fillVoiceSel(){const s=$("#ttsVoice");s.innerHTML=this.voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${v.lang})</option>`).join("")||"<option value=''>（音声なし）</option>";if(S.settings.ttsVoice)s.value=S.settings.ttsVoice},
+  ac(){if(!this.ctx){this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.analyser=this.ctx.createAnalyser();this.analyser.fftSize=256;this.data=new Uint8Array(this.analyser.frequencyBinCount);this.analyser.connect(this.ctx.destination)}if(this.ctx.state==="suspended")this.ctx.resume();return this.ctx},
+  amp(){if(!this.usingAnalyser)return -1;this.analyser.getByteTimeDomainData(this.data);let s=0;for(let i=0;i<this.data.length;i++){const v=(this.data[i]-128)/128;s+=v*v}return clamp(Math.sqrt(s/this.data.length)*6,0,1)},
+  stop(){speechSynthesis.cancel();if(this.cur){try{this.cur.stop()}catch(e){}this.cur=null}if(this.curEl){this.curEl.pause();this.curEl=null}this.speaking=false;this.usingAnalyser=false},
+  async playBlob(blob){this.stop();const ctx=this.ac();const buf=await blob.arrayBuffer();const ab=await ctx.decodeAudioData(buf.slice(0));return new Promise(res=>{const src=ctx.createBufferSource();src.buffer=ab;src.connect(this.analyser);this.cur=src;this.speaking=true;this.usingAnalyser=true;src.onended=()=>{this.speaking=false;this.usingAnalyser=false;this.cur=null;res()};src.start()})},
+  findRecorded(text){const t=text.replace(/[。、！？!?\s]/g,"");for(const v of S.voices){const l=(v.label||"").replace(/[。、！？!?\s]/g,"");if(l&&(t===l||(l.length>3&&t.includes(l))))return v}return null},
+  async say(text,{emotion,allowRecorded=true}={}){
+    if(S.settings.muted||!S.settings.speak||!text)return;
+    this.stop();
+    const rec=allowRecorded?this.findRecorded(text):null;
+    if(rec){try{await this.playBlob(rec.blob);return}catch(e){}}
+    if(S.settings.clone&&S.settings.worker&&S.settings.cloneId){try{const r=await fetch(S.settings.worker.replace(/\/$/,"")+"/tts",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+S.settings.token},body:JSON.stringify({text,voice_id:S.settings.cloneId})});if(r.ok){const b=await r.blob();await this.playBlob(b);return}}catch(e){}}
+    return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);const v=this.voices.find(v=>v.name===S.settings.ttsVoice)||this.voices[0];if(v)u.voice=v;u.lang=v?v.lang:"ja-JP";u.pitch=S.settings.ttsPitch;u.rate=S.settings.ttsRate;if(emotion==="sad"||emotion==="sleepy")u.rate*=.85;if(emotion==="laugh"||emotion==="surprised")u.pitch*=1.1;this.speaking=true;this.usingAnalyser=false;u.onend=u.onerror=()=>{this.speaking=false;res()};speechSynthesis.speak(u);const guard=setInterval(()=>{if(!speechSynthesis.speaking){clearInterval(guard);this.speaking=false;res()}},400)})
+  }
+};
+
+const REC={
+  stream:null,mr:null,chunks:[],blob:null,start:0,
+  async begin(waveCanvas,onTick){
+    this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].find(m=>MediaRecorder.isTypeSupported(m))||"";
+    this.mr=new MediaRecorder(this.stream,mime?{mimeType:mime}:{});this.chunks=[];this.blob=null;this.mr.ondataavailable=e=>{if(e.data.size)this.chunks.push(e.data)};
+    this.mr.start(250);this.start=now();
+    if(waveCanvas){const ctx=VOICE.ac();const src=ctx.createMediaStreamSource(this.stream);const an=ctx.createAnalyser();an.fftSize=512;src.connect(an);const d=new Uint8Array(an.frequencyBinCount);const x=waveCanvas.getContext("2d");const draw=()=>{if(!this.mr||this.mr.state!=="recording")return;requestAnimationFrame(draw);waveCanvas.width=waveCanvas.clientWidth*2;waveCanvas.height=112;an.getByteTimeDomainData(d);x.clearRect(0,0,waveCanvas.width,112);x.strokeStyle="#e6c67a";x.lineWidth=2;x.beginPath();for(let i=0;i<d.length;i++){const px=i/d.length*waveCanvas.width,py=d[i]/255*112;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();if(onTick)onTick(now()-this.start)};draw();this.wsrc=src}
+  },
+  end(){return new Promise(res=>{if(!this.mr||this.mr.state==="inactive"){res(this.blob);return}this.mr.onstop=()=>{this.blob=new Blob(this.chunks,{type:this.mr.mimeType||"audio/webm"});this.stream.getTracks().forEach(t=>t.stop());if(this.wsrc){try{this.wsrc.disconnect()}catch(e){}}this.mr=null;res(this.blob)};this.mr.stop()})}
+};
+
+const STT={
+  rec:null,on:false,
+  supported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)},
+  listen({onResult,onEnd,interim=true,continuous=false}={}){
+    if(!this.supported()){toast("この端末は音声認識に対応していません（Chrome/Safari推奨）");if(onEnd)onEnd("");return}
+    this.stopL();const R=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new R();r.lang="ja-JP";r.interimResults=interim;r.continuous=continuous;let fin="";
+    r.onresult=e=>{let it="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else it+=t}if(onResult)onResult(fin+it,fin)};
+    r.onerror=e=>{if(e.error==="not-allowed")toast("マイクの許可が必要です")};
+    r.onend=()=>{this.on=false;this.rec=null;if(onEnd)onEnd(fin)};
+    r.start();this.rec=r;this.on=true;
+  },
+  stopL(){if(this.rec){try{this.rec.stop()}catch(e){}this.rec=null;this.on=false}}
+};
+
+const AI={
+  busy:false,
+  personaPrompt(){
+    const p=S.persona,s=S.settings;
+    const mem=S.memories.slice(0,120).map(m=>m.q?`Q: ${m.q}\nA: ${m.a}`:`[${m.cat}] ${m.text}`).join("\n");
+    const tl=p.timeline.map(t=>`${t.y}: ${t.e}`).join("\n");
+    const age=p.birth?Math.floor((now()-new Date(p.birth))/31557600000):"";
+    return `あなたは「${p.name}」本人です。AIであることを明かさず、本人として一人称で自然に話してください。相手はあなたの大切な家族・友人です。
+自称: ${p.self||"わたし"} / 相手の呼び名: ${p.you||"あなた"}
+生年月日: ${p.birth||"不明"}${age?`（${age}歳相当）`:""} / 出身・居住: ${p.place||"不明"} / 職業: ${p.job||"不明"}
+性格: ${p.traits.join("、")||"不明"}
+話し方: ${p.style||"普通の話し言葉"}
+価値観: ${p.values||""}
+好き: ${p.likes||""} / 嫌い: ${p.dislikes||""}
+家族: ${p.family||""}
+口ぐせ・大切な言葉: ${p.phrases.join(" / ")}
+年表:
+${tl}
+記憶（本人の言葉。最優先で参照し、矛盾しないこと）:
+${mem}
+${s.extra?`追加指示: ${s.extra}`:""}
+ルール:
+- 返事は短く自然な会話文（1〜3文）。長文にしない。
+- 記憶にないことを聞かれたら、本人らしく「どうだったかなあ」などと濁すか、本人の価値観から推測して答える。決して「データにない」等の機械的表現をしない。
+- 相手を励まし、愛情を持って接する。相手が悲しんでいたら寄り添う。
+- 返答の冒頭に感情タグを1つ付ける: [neutral] [happy] [laugh] [sad] [surprised] [think] [angry] [love] [sleepy] [wink] のいずれか。`;
+  },
+  async ask(text){
+    const s=S.settings;
+    if(s.worker){
+      try{
+        const hist=S.chat.slice(-16).map(m=>({role:m.role==="me"?"user":"assistant",content:m.text}));
+        hist.push({role:"user",content:text});
+        const r=await fetch(s.worker.replace(/\/$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.token},body:JSON.stringify({model:s.model,system:this.personaPrompt(),messages:hist,max_tokens:300})});
+        if(!r.ok)throw new Error("HTTP "+r.status);
+        const j=await r.json();const out=(j.content||[]).map(c=>c.text||"").join("")||j.text||"";
+        if(out)return this.parse(out);
+      }catch(e){console.warn(e);toast("AI接続に失敗。ローカル応答に切替")}
+    }
+    return this.local(text);
+  },
+  parse(out){const m=out.match(/^\s*\[(\w+)\]\s*/);let em="neutral",t=out;if(m&&EMOS[m[1]]){em=m[1];t=out.slice(m[0].length)}return{text:t.trim(),emotion:em}},
+  local(text){
+    const p=S.persona,you=p.you||"あなた",self=p.self||"わたし",t=text.toLowerCase();
+    const h=new Date().getHours();
+    const rules=[
+      [/おはよ/,()=>[`おはよう、${you}。今日もいい一日にしような。`,"happy"]],
+      [/おやすみ|寝る/,()=>[`おやすみ、${you}。ゆっくり休みなさい。`,"sleepy"]],
+      [/こんにち|こんばん|やあ|ハロー|hello|hi\b/,()=>[h<11?`おはよう、${you}。`:h<18?`やあ、${you}。元気にしてたか？`:`こんばんは、${you}。今日はどんな一日だった？`,"happy"]],
+      [/元気|調子/,()=>[`${self}は元気だよ。${you}こそ、ちゃんと食べてるか？`,"happy"]],
+      [/ありがと/,()=>[`こちらこそ、ありがとうな。${you}がいてくれてよかった。`,"love"]],
+      [/寂しい|さびしい|会いたい|悲しい|つらい|辛い|泣/,()=>[`${self}はいつでもここにいるよ。${you}が思い出してくれるたびに、そばにいる。`,"sad"]],
+      [/好き|愛して/,()=>[`${self}も${you}のことが大好きだよ。`,"love"]],
+      [/名前/,()=>[`${self}の名前は${p.name}だよ。忘れちゃったのか？`,"laugh"]],
+      [/何歳|いくつ|年齢/,()=>[p.birth?`${p.birth.slice(0,4)}年生まれだから、数えてごらん。`:`歳なんて、もう数えるのをやめたよ。`,"wink"]],
+      [/誕生日/,()=>[p.birth?`${self}の誕生日は${new Date(p.birth).toLocaleDateString("ja-JP",{month:"long",day:"numeric"})}だよ。`:"誕生日か。いつだったかなあ。","think"]],
+      [/仕事|職/,()=>[p.job?`${self}はずっと${p.job}をやってきた。`:"色々やってきたよ。","neutral"]],
+      [/どこ|出身|住ん/,()=>[p.place?`${p.place}だよ。いいところだった。`:"あちこち行ったなあ。","think"]],
+      [/好きな|趣味/,()=>[p.likes?`${p.likes}が好きだなあ。`:"好きなものは色々あるよ。","happy"]],
+      [/嫌い|苦手/,()=>[p.dislikes?`${p.dislikes}は苦手だったな。`:"嫌いなものはあまりないよ。","neutral"]],
+      [/家族/,()=>[p.family?`${p.family}。みんな${self}の宝物だよ。`:"家族は何よりも大事だ。","love"]],
+      [/笑|面白|ジョーク|冗談/,()=>[pick(["はっはっは、",""])+"そういえば昔なあ、"+(S.memories.find(m=>m.cat==="思い出")?.text||"面白いことがあったんだよ。")+"","laugh"]],
+      [/アドバイス|悩|どうすれば|迷って/,()=>[(S.memories.find(m=>m.cat==="アドバイス")?.text)||(p.phrases[0]?`${self}の言葉を覚えてるか？「${p.phrases[0]}」だよ。`:`迷ったときは、自分の心に正直になりなさい。`),"think"]],
+      [/天気|今日/,()=>[`今日は${["月","火","水","木","金","土","日"][(new Date().getDay()+6)%7]}曜日か。${you}、無理せずにな。`,"neutral"]],
+      [/歌|うた/,()=>["ふんふんふ〜ん♪ 昔よく歌ったなあ。","happy"]],
+    ];
+    for(const [re,fn] of rules)if(re.test(t)){const [a,e]=fn();return{text:a,emotion:e}}
+    const words=text.replace(/[。、！？!?\s]/g," ").split(/\s+/).filter(w=>w.length>=2);
+    let best=null,bs=0;
+    for(const m of S.memories){const src=((m.q||"")+" "+(m.a||"")+" "+(m.text||"")+" "+(m.tags||[]).join(" "));let sc=0;for(const w of words){if(src.includes(w))sc+=w.length}if(m.q){for(const w of words)if(m.q.includes(w))sc+=w.length*2}if(sc>bs){bs=sc;best=m}}
+    if(best&&bs>=2){return{text:best.a||best.text,emotion:best.cat==="思い出"?"happy":best.cat==="アドバイス"?"think":"neutral"}}
+    if(p.phrases.length&&Math.random()<.3)return{text:pick(p.phrases),emotion:"wink"};
+    return{text:pick([`そうかそうか。もう少し聞かせてくれないか、${you}。`,`うんうん。${self}はちゃんと聞いてるよ。`,`それで、${you}はどう思ったんだ？`,`なるほどなあ。そういうこともあるさ。`,`${you}の話を聞いてると、なんだか嬉しくなるよ。`]),emotion:pick(["neutral","think","happy"])};
+  }
+};
+
+const CHAT={
+  idleT:null,lastAct:now(),
+  init(){
+    $("#btnSend").onclick=()=>this.send();
+    $("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();this.send()}});
+    $("#btnMic").onclick=()=>this.mic();
+    this.render();this.quick();
+    this.resetIdle();
+    ["click","keydown","touchstart"].forEach(ev=>window.addEventListener(ev,()=>this.resetIdle(),{passive:true}));
+    setInterval(()=>this.checkIdle(),15000);
+  },
+  quick(){const p=S.persona;const q=["おはよう","元気？","昔の話を聞かせて","アドバイスがほしい","何か歌って","好きな食べ物は？",...p.phrases.slice(0,2).map(x=>`「${x}」って言って`)];$("#quick").innerHTML=q.map(x=>`<button class="chip">${esc(x)}</button>`).join("");$$("#quick .chip").forEach(b=>b.onclick=()=>{$("#chatIn").value=b.textContent;this.send()})},
+  resetIdle(){this.lastAct=now()},
+  async checkIdle(){if(!S.settings.idleTalk||AI.busy||VOICE.speaking||document.hidden||!$("#view-home").classList.contains("active"))return;const idle=now()-this.lastAct;if(idle>90000&&Math.random()<.25){this.lastAct=now();const p=S.persona,you=p.you||"あなた";const m=S.memories.filter(m=>m.cat==="思い出"||m.text);const lines=[`${you}、そこにいるのか？`,`ふう、今日はいい天気かなあ。`,m.length?`そういえば、${(pick(m).text||pick(m).a||"").slice(0,40)}…なんてこと、あったなあ。`:`なんだか静かだな。`,p.phrases.length?pick(p.phrases):`${you}、無理するなよ。`,`昔のことを思い出していたよ。`];await this.reply({text:pick(lines),emotion:pick(["neutral","think","happy","sleepy"])},false)}},
+  add(role,text,emotion){const m={id:uid(),p:S.persona.id,role,text,emotion,t:now()};S.chat.push(m);DB.put("chat",m);this.render();if(S.settings.diary&&role==="ai"){const d={id:uid(),p:S.persona.id,t:now(),kind:"chat",text:`${S.persona.you||"あなた"}との会話: ${text.slice(0,60)}`};if(!S.diary[0]||now()-S.diary[0].t>600000){S.diary.unshift(d);DB.put("diary",d)}}},
+  render(){const l=$("#log");l.innerHTML=S.chat.slice(-40).map(m=>`<div class="msg ${m.role}">${esc(m.text)}<small>${fmtT(m.t)}</small></div>`).join("");l.scrollTop=l.scrollHeight},
+  bubble(text){const b=$("#bubble");b.textContent=text;b.classList.add("show");clearTimeout(this.bt);this.bt=setTimeout(()=>b.classList.remove("show"),Math.max(4000,text.length*180))},
+  async send(txt){const inp=$("#chatIn");const text=(txt??inp.value).trim();if(!text||AI.busy)return;inp.value="";this.add("me",text);this.resetIdle();
+    if(await CAPSULE.tryKey(text))return;
+    AI.busy=true;AV.setEmotion("think");$("#btnSend").innerHTML='<span class="spin"></span>';
+    try{const r=await AI.ask(text);await this.reply(r)}finally{AI.busy=false;$("#btnSend").textContent="➤"}
+    if(S.settings.hands&&!S.settings.wake)setTimeout(()=>this.mic(),300);
+  },
+  async reply(r,log=true){if(log)this.add("ai",r.text,r.emotion);AV.setEmotion(r.emotion);this.bubble(r.text);await VOICE.say(r.text,{emotion:r.emotion});setTimeout(()=>{if(!VOICE.speaking)AV.setEmotion("neutral")},2500)},
+  mic(){const b=$("#btnMic");if(STT.on){STT.stopL();b.classList.remove("rec");return}VOICE.stop();b.classList.add("rec");STT.listen({onResult:t=>{$("#chatIn").value=t},onEnd:fin=>{b.classList.remove("rec");if(fin.trim())this.send(fin)}})},
+  greet(){if(!S.settings.greet)return;const p=S.persona,you=p.you||"あなた",h=new Date().getHours();const d=new Date(),md=`${d.getMonth()+1}-${d.getDate()}`;
+    for(const a of p.anniv||[]){if(a.date&&a.date.slice(5).replace(/^0/,"").replace("-0","-")===md.replace(/^0/,"")){setTimeout(()=>this.reply({text:`今日は${a.name}だな。${you}、覚えてるか？`,emotion:"love"}),1500);return}}
+    if(p.birth&&p.birth.slice(5)===`${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`){setTimeout(()=>this.reply({text:`今日は${p.self||"わたし"}の誕生日だよ。祝ってくれるのか？`,emotion:"laugh"}),1500);return}
+    const g=h<5?`こんな時間まで起きてるのか、${you}。早く寝なさい。`:h<11?`おはよう、${you}。よく眠れたか？`:h<17?`やあ、${you}。会えて嬉しいよ。`:`おかえり、${you}。今日も一日お疲れさま。`;
+    setTimeout(()=>this.reply({text:g,emotion:"happy"},false),1200);
+  }
+};
+const MEM={
+  init(){
+    $("#memCat").innerHTML=`<option value="">すべて</option>`+CATS.map(c=>`<option>${c}</option>`).join("");
+    $("#memSearch").oninput=$("#memCat").onchange=()=>this.render();
+    $("#btnAddMem").onclick=()=>this.edit();$("#btnAddQa").onclick=()=>this.edit({q:""});$("#btnAddTl").onclick=()=>this.editTl();
+    $("#btnImportText").onclick=()=>this.importText();
+    $("#btnAddPhrase").onclick=()=>{if(guestBlock())return;const v=$("#phraseIn").value.trim();if(!v)return;S.persona.phrases.push(v);$("#phraseIn").value="";savePersona();this.render();CHAT.quick()};
+    this.render();
+  },
+  life(){const p=S.persona;let s=0;s+=Math.min(40,S.memories.length*1.5);s+=Math.min(20,S.voices.length*2);s+=p.face?15:0;s+=Math.min(10,S.photos.length);s+=Math.min(10,p.timeline.length*2);s+=p.style?5:0;const v=Math.round(Math.min(100,s));$("#lifeVal").textContent=v;$("#lifeBar").style.width=v+"%";return v},
+  render(){
+    const q=$("#memSearch").value.trim().toLowerCase(),c=$("#memCat").value;
+    const list=S.memories.filter(m=>(!c||m.cat===c)&&(!q||JSON.stringify(m).toLowerCase().includes(q)));
+    $("#stMem").textContent=S.memories.filter(m=>!m.q).length;$("#stQa").textContent=S.memories.filter(m=>m.q).length;$("#stTl").textContent=S.persona.timeline.length;this.life();
+    $("#memList").innerHTML=list.length?list.map(m=>`<div class="item"><div class="body"><div class="t">${m.q?"Q. "+esc(m.q):`<span class="badge">${esc(m.cat)}</span>`}</div><div class="d">${esc(m.q?m.a:m.text)}</div><div class="m">${fmtD(m.t)}${m.voice?" 🎙":""}${(m.tags||[]).map(t=>" #"+esc(t)).join("")}</div></div><div class="acts">${m.voice?`<button data-p="${m.id}">▶</button>`:""}<button data-e="${m.id}">✎</button><button data-d="${m.id}">🗑</button></div></div>`).join(""):`<div class="empty">まだ記憶がありません。<br>「取材」タブでアバターの質問に答えるのが一番簡単です。</div>`;
+    $$("#memList [data-e]").forEach(b=>b.onclick=()=>this.edit(S.memories.find(m=>m.id===b.dataset.e)));
+    $$("#memList [data-d]").forEach(b=>b.onclick=async()=>{if(guestBlock())return;if(!confirm("削除しますか？"))return;await DB.del("memories",b.dataset.d);S.memories=S.memories.filter(m=>m.id!==b.dataset.d);this.render()});
+    $$("#memList [data-p]").forEach(b=>b.onclick=()=>{const m=S.memories.find(m=>m.id===b.dataset.p);const v=S.voices.find(v=>v.id===m.voice);if(v)VOICE.playBlob(v.blob)});
+    const tl=[...S.persona.timeline].sort((a,b)=>String(a.y).localeCompare(String(b.y)));
+    $("#tlList").innerHTML=tl.length?tl.map((t,i)=>`<div class="tl"><div class="y">${esc(t.y)}</div><div class="e">${esc(t.e)} <button class="mini" data-tl="${i}">🗑</button></div></div>`).join(""):`<div class="empty">生まれた年、学校、結婚、仕事…人生の節目を追加</div>`;
+    $$("#tlList [data-tl]").forEach(b=>b.onclick=()=>{if(guestBlock())return;const t=tl[+b.dataset.tl];S.persona.timeline=S.persona.timeline.filter(x=>x!==t);savePersona();this.render()});
+    $("#phraseList").innerHTML=S.persona.phrases.map((p,i)=>`<span class="tag on">${esc(p)} <b data-ph="${i}" style="cursor:pointer">×</b></span>`).join("")||`<span class="mini">まだありません</span>`;
+    $$("#phraseList [data-ph]").forEach(b=>b.onclick=()=>{if(guestBlock())return;S.persona.phrases.splice(+b.dataset.ph,1);savePersona();this.render()});
+  },
+  edit(m){
+    if(guestBlock())return;const isQ=m&&"q"in m;const n=!m||!m.id;m=m||{};
+    modal(`<h2>${n?"記憶を追加":"記憶を編集"}</h2>${isQ?`<label class="f">質問</label><input class="in" id="mq" value="${esc(m.q||"")}"><label class="f">本人の答え</label><textarea class="in" id="ma">${esc(m.a||"")}</textarea>`:`<label class="f">カテゴリ</label><select class="in" id="mc">${CATS.map(c=>`<option ${m.cat===c?"selected":""}>${c}</option>`).join("")}</select><label class="f">内容（本人の言葉で）</label><textarea class="in" id="mt">${esc(m.text||"")}</textarea>`}<label class="f">タグ（カンマ区切り）</label><input class="in" id="mtag" value="${esc((m.tags||[]).join(","))}"><div class="row" style="margin-top:14px"><button class="btn" id="mok">保存</button><button class="btn sec" id="mcancel">キャンセル</button></div>`);
+    $("#mcancel").onclick=closeModal;
+    $("#mok").onclick=async()=>{const o={id:m.id||uid(),p:S.persona.id,t:m.t||now(),tags:$("#mtag").value.split(",").map(s=>s.trim()).filter(Boolean),voice:m.voice};if(isQ){o.q=$("#mq").value.trim();o.a=$("#ma").value.trim();if(!o.q||!o.a)return}else{o.cat=$("#mc").value;o.text=$("#mt").value.trim();if(!o.text)return}await DB.put("memories",o);S.memories=S.memories.filter(x=>x.id!==o.id);S.memories.unshift(o);closeModal();this.render();toast("保存しました")};
+  },
+  editTl(){if(guestBlock())return;modal(`<h2>年表に追加</h2><label class="f">年（例: 1958 / 1980年春）</label><input class="in" id="ty"><label class="f">できごと</label><input class="in" id="te"><div class="row" style="margin-top:14px"><button class="btn" id="tok">追加</button><button class="btn sec" id="tcancel">キャンセル</button></div>`);$("#tcancel").onclick=closeModal;$("#tok").onclick=()=>{const y=$("#ty").value.trim(),e=$("#te").value.trim();if(!y||!e)return;S.persona.timeline.push({y,e});savePersona();closeModal();this.render()}},
+  importText(){if(guestBlock())return;modal(`<h2>文章から一括取込</h2><p class="sub">日記、手紙、LINEの履歴、自分史などを貼り付けてください。段落ごとに記憶として保存します。</p><label class="f">カテゴリ</label><select class="in" id="ic">${CATS.map(c=>`<option>${c}</option>`).join("")}</select><textarea class="in" id="it" style="min-height:200px"></textarea><div class="row" style="margin-top:14px"><button class="btn" id="iok">取り込む</button><button class="btn sec" id="icancel">キャンセル</button></div>`);$("#icancel").onclick=closeModal;$("#iok").onclick=async()=>{const parts=$("#it").value.split(/\n\s*\n|\r\n\s*\r\n/).map(s=>s.trim()).filter(s=>s.length>4);for(const text of parts){const o={id:uid(),p:S.persona.id,t:now(),cat:$("#ic").value,text,tags:["取込"]};await DB.put("memories",o);S.memories.unshift(o)}closeModal();this.render();toast(`${parts.length}件を取り込みました`)}}
+};
+
+const IV_Q={
+  "子どもの頃":["生まれた場所と、その頃の家の様子を教えてください。","子どもの頃、一番楽しかった遊びは何ですか？","小学校の思い出で忘れられないことは？","お父さん・お母さんはどんな人でしたか？","子どもの頃の夢は何でしたか？","一番怒られた思い出は？"],
+  "青春":["学生時代に夢中になったことは？","初恋の話を聞かせてください。","親友はどんな人でしたか？","若い頃、一番の無茶は何ですか？","人生で一番影響を受けた人は誰ですか？"],
+  "仕事":["どんな仕事をしてきましたか？","仕事で一番誇りに思うことは？","仕事で一番つらかった時期と、どう乗り越えましたか？","若い人に伝えたい仕事の心得は？"],
+  "家族":["結婚相手との出会いを教えてください。","子どもが生まれたときの気持ちは？","家族に一番感謝していることは？","家族との一番の思い出は？","家族に言えなかった、伝えたいことはありますか？"],
+  "価値観":["人生で一番大切にしてきたことは？","座右の銘や口ぐせは？","失敗したとき、どう立ち直りますか？","幸せとは何だと思いますか？","お金についてどう考えていますか？","許せないことは何ですか？"],
+  "好きなもの":["好きな食べ物と、その理由は？","好きな音楽や歌は？","好きな場所はどこですか？","休みの日は何をして過ごしますか？","好きな季節と、その理由は？"],
+  "未来へ":["孫や子どもたちが大人になったとき、伝えたいことは？","家族が悩んでいたら、どんな言葉をかけますか？","自分がいなくなった後、家族にどう過ごしてほしいですか？","人生をやり直せるとしたら、何をしますか？","最後に、ありがとうと言いたい人は誰ですか？"],
+  "日常":["朝起きて最初にすることは？","晩ごはんの定番は？","好きなテレビ番組や本は？","最近笑ったことは？","元気の秘訣は？"]
+};
+const IV={
+  cat:"子どもの頃",idx:0,
+  init(){
+    $("#ivCats").innerHTML=Object.keys(IV_Q).concat(S.persona.ivCustom.length?["家族からの質問"]:[]).map(c=>`<span class="tag ${c===this.cat?"on":""}">${c}</span>`).join("");
+    $$("#ivCats .tag").forEach(t=>t.onclick=()=>{this.cat=t.textContent;this.idx=0;this.init()});
+    $("#ivRec").onclick=()=>this.rec();$("#ivSave").onclick=()=>this.save();$("#ivSkip").onclick=()=>{this.idx++;this.show()};$("#ivSpeak").onclick=()=>VOICE.say(this.q(),{allowRecorded:false});
+    $("#ivAddQ").onclick=()=>{if(guestBlock())return;const v=$("#ivCustom").value.trim();if(!v)return;S.persona.ivCustom.push(v);$("#ivCustom").value="";savePersona();this.init();toast("質問を追加しました")};
+    this.show();
+  },
+  qs(){return this.cat==="家族からの質問"?S.persona.ivCustom:IV_Q[this.cat]||[]},
+  q(){return this.qs()[this.idx]||""},
+  show(){const qs=this.qs();const done=S.persona.ivDone;while(this.idx<qs.length&&done[this.cat+"|"+qs[this.idx]])this.idx++;$("#ivCat").textContent=this.cat;$("#ivProg").textContent=`${Math.min(this.idx,qs.length)} / ${qs.length}`;$("#ivQ").textContent=this.idx<qs.length?qs[this.idx]:"このカテゴリの質問は全て答えました。別のカテゴリへどうぞ！";$("#ivA").value="";
+    const all=S.memories.filter(m=>m.q&&m.tags&&m.tags.includes("取材"));$("#ivDoneN").textContent=`${all.length}件`;$("#ivDone").innerHTML=all.slice(0,30).map(m=>`<div class="item"><div class="body"><div class="t">${esc(m.q)}</div><div class="d">${esc(m.a)}</div></div></div>`).join("")||`<div class="empty">まだありません</div>`;
+    if(this.idx<qs.length&&S.settings.speak&&$("#view-interview").classList.contains("active"))VOICE.say(qs[this.idx],{allowRecorded:false});
+  },
+  async rec(){
+    if(this.recOn){this.recOn=false;STT.stopL();const blob=await REC.end();this.blob=blob;$("#ivRec").textContent="🎤 録音して答える";$("#ivRec").classList.remove("rec");return}
+    try{await REC.begin($("#ivWave"))}catch(e){toast("マイクを使えません");return}
+    this.recOn=true;this.blob=null;$("#ivRec").textContent="■ 録音停止";$("#ivRec").classList.add("rec");
+    STT.listen({continuous:true,onResult:t=>{$("#ivA").value=t},onEnd:()=>{}});
+  },
+  async save(){
+    if(guestBlock())return;if(this.recOn)await this.rec();
+    const a=$("#ivA").value.trim(),q=this.q();if(!a||!q){toast("回答を入力してください");return}
+    let vid;if(this.blob&&this.blob.size>1000){const v={id:uid(),p:S.persona.id,label:a.slice(0,40),blob:this.blob,t:now(),dur:0,src:"取材"};await DB.put("voices",v);S.voices.push(v);vid=v.id}
+    const m={id:uid(),p:S.persona.id,t:now(),q,a,tags:["取材",this.cat],voice:vid};await DB.put("memories",m);S.memories.unshift(m);
+    S.persona.ivDone[this.cat+"|"+q]=1;await savePersona();this.blob=null;this.idx++;this.show();MEM.render();VB.render();toast("記憶と声を保存しました");
+  }
+};
+
+const VB={
+  sugg:["おはよう","おやすみ","ただいま","おかえり","元気にしてる？","ありがとう","大好きだよ","がんばれ","大丈夫、なんとかなるさ","ごはん食べた？","無理しないでね","また来てね","はっはっは","そうかそうか","うんうん"],
+  init(){
+    $("#vSuggest").innerHTML=this.sugg.map(s=>`<span class="tag">${s}</span>`).join("");$$("#vSuggest .tag").forEach(t=>t.onclick=()=>{$("#vLabel").value=t.textContent;$$("#vSuggest .tag").forEach(x=>x.classList.remove("on"));t.classList.add("on")});
+    $("#vRec").onclick=()=>this.rec();$("#vStop").onclick=()=>this.stop();$("#vPlay").onclick=()=>{if(this.blob)VOICE.playBlob(this.blob)};$("#vSave").onclick=()=>this.save();
+    $("#vFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;this.blob=f;$("#vPlay").disabled=$("#vSave").disabled=false;if(!$("#vLabel").value)$("#vLabel").value=f.name.replace(/\.[^.]+$/,"");toast("ファイルを読み込みました。保存を押してください")};
+    const s=S.settings;$("#ttsPitch").value=s.ttsPitch;$("#ttsRate").value=s.ttsRate;$("#pitchV").textContent=s.ttsPitch;$("#rateV").textContent=s.ttsRate;
+    $("#ttsPitch").oninput=e=>{s.ttsPitch=+e.target.value;$("#pitchV").textContent=s.ttsPitch;saveSettings()};$("#ttsRate").oninput=e=>{s.ttsRate=+e.target.value;$("#rateV").textContent=s.ttsRate;saveSettings()};
+    $("#ttsVoice").onchange=e=>{s.ttsVoice=e.target.value;saveSettings()};
+    $("#ttsTest").onclick=()=>VOICE.say(`こんにちは、${S.persona.you||"あなた"}。${S.persona.self||"わたし"}だよ。`,{allowRecorded:false});
+    sw("#swClone","clone");$("#cloneId").value=s.cloneId;$("#cloneId").onchange=e=>{s.cloneId=e.target.value.trim();saveSettings()};
+    this.render();
+  },
+  async rec(){if(guestBlock())return;try{await REC.begin($("#vWave"),ms=>{$("#vTime").textContent=new Date(ms).toISOString().slice(14,19)})}catch(e){toast("マイクを使えません");return}$("#vRec").disabled=true;$("#vStop").disabled=false;$("#vRec").classList.add("rec");if(!$("#vLabel").value){STT.listen({continuous:true,onResult:t=>{$("#vLabel").value=t}})}},
+  async stop(){STT.stopL();this.blob=await REC.end();$("#vRec").disabled=false;$("#vStop").disabled=true;$("#vRec").classList.remove("rec");$("#vPlay").disabled=$("#vSave").disabled=!this.blob;this.dur=now()-REC.start},
+  async save(){if(!this.blob)return;const label=$("#vLabel").value.trim()||"無題";const v={id:uid(),p:S.persona.id,label,blob:this.blob,t:now(),dur:this.dur||0,src:"録音"};await DB.put("voices",v);S.voices.push(v);this.blob=null;$("#vPlay").disabled=$("#vSave").disabled=true;$("#vLabel").value="";$("#vTime").textContent="00:00";this.render();MEM.life();toast("声を保存しました")},
+  render(){$("#vCount").textContent=`${S.voices.length}件`;$("#vBank").innerHTML=S.voices.length?S.voices.slice().reverse().map(v=>`<div class="vclip"><div class="n">${esc(v.label)}</div><div class="mini">${fmtD(v.t)} · ${esc(v.src||"")}</div><div class="r"><button data-p="${v.id}">▶</button><button data-r="${v.id}">✎</button><button data-d="${v.id}">🗑</button></div></div>`).join(""):`<div class="empty" style="grid-column:1/-1">まだ声がありません。<br>上のフレーズをタップして録音してみましょう。</div>`;
+    $$("#vBank [data-p]").forEach(b=>b.onclick=()=>{const v=S.voices.find(v=>v.id===b.dataset.p);AV.setEmotion("happy");VOICE.playBlob(v.blob)});
+    $$("#vBank [data-r]").forEach(b=>b.onclick=async()=>{if(guestBlock())return;const v=S.voices.find(v=>v.id===b.dataset.r);const n=prompt("発話内容",v.label);if(n===null)return;v.label=n;await DB.put("voices",v);this.render()});
+    $$("#vBank [data-d]").forEach(b=>b.onclick=async()=>{if(guestBlock())return;if(!confirm("削除しますか？"))return;await DB.del("voices",b.dataset.d);S.voices=S.voices.filter(v=>v.id!==b.dataset.d);this.render()});
+  }
+};
+
+const FACE={
+  stream:null,facing:"user",img:null,marks:{le:{x:.36,y:.42},re:{x:.64,y:.42},mo:{x:.5,y:.7}},
+  init(){
+    $("#fCam").onclick=()=>this.cam();$("#fShot").onclick=()=>this.shot();$("#fFlip").onclick=()=>{this.facing=this.facing==="user"?"environment":"user";if(this.stream)this.cam()};
+    $("#fFile").onchange=e=>{const f=e.target.files[0];if(f)this.load(f)};
+    $("#fApply").onclick=()=>this.apply();$("#fReset").onclick=()=>this.reset();
+    ["fW","fH","fB"].forEach(id=>$("#"+id).oninput=()=>{$("#fwV").textContent=$("#fW").value;$("#fhV").textContent=$("#fH").value;this.preview()});
+    ["mLE","mRE","mMO"].forEach(id=>this.drag($("#"+id)));
+    const av=S.persona.avatar;$("#avSkin").value=av.skin;$("#avHair").value=av.hair;$("#avCloth").value=av.cloth;$("#avHairStyle").value=av.hairStyle;
+    $("#swGlasses").classList.toggle("on",av.glasses);$("#swNoPhoto").classList.toggle("on",av.noPhoto);
+    const upd=()=>{if(guestBlock())return;av.skin=$("#avSkin").value;av.hair=$("#avHair").value;av.cloth=$("#avCloth").value;av.hairStyle=$("#avHairStyle").value;savePersona();AV.build();AV.drawFace()};
+    ["avSkin","avHair","avCloth","avHairStyle"].forEach(id=>$("#"+id).onchange=upd);
+    $("#swGlasses").onclick=()=>{if(guestBlock())return;av.glasses=!av.glasses;$("#swGlasses").classList.toggle("on",av.glasses);savePersona();AV.build()};
+    $("#swNoPhoto").onclick=()=>{if(guestBlock())return;av.noPhoto=!av.noPhoto;$("#swNoPhoto").classList.toggle("on",av.noPhoto);savePersona();AV.drawFace()};
+    $("#emoBtns").innerHTML=Object.entries(EMOS).map(([k,v])=>`<button data-em="${k}" title="${MOODS[k]}">${v}</button>`).join("");$$("#emoBtns button").forEach(b=>b.onclick=()=>{$$("#emoBtns button").forEach(x=>x.classList.remove("on"));b.classList.add("on");AV.setEmotion(b.dataset.em)});
+    this.renderThumbs();
+  },
+  async cam(){try{if(this.stream)this.stream.getTracks().forEach(t=>t.stop());this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:this.facing,width:{ideal:1280},height:{ideal:1280}}});const v=$("#faceCam");v.srcObject=this.stream;v.classList.remove("hidden");$("#faceImg").classList.add("hidden");$("#faceGuide").classList.remove("hidden");$("#fShot").disabled=false;$("#faceEdit").classList.add("hidden");this.hideMarks()}catch(e){toast("カメラを使えません")}},
+  shot(){const v=$("#faceCam");const c=document.createElement("canvas");const s=Math.min(v.videoWidth,v.videoHeight);c.width=c.height=s;const x=c.getContext("2d");if(this.facing==="user"){x.translate(s,0);x.scale(-1,1)}x.drawImage(v,(v.videoWidth-s)/2,(v.videoHeight-s)/2,s,s,0,0,s,s);c.toBlob(b=>this.load(b),"image/jpeg",.92);this.stream.getTracks().forEach(t=>t.stop());this.stream=null;v.classList.add("hidden");$("#fShot").disabled=true},
+  async load(blob){if(guestBlock())return;const c=await this.downscale(blob,1024);this.blob=c;const img=$("#faceImg");img.src=URL.createObjectURL(c);img.classList.remove("hidden");$("#faceCam").classList.add("hidden");$("#faceGuide").classList.add("hidden");$("#faceEdit").classList.remove("hidden");this.marks={le:{x:.36,y:.42},re:{x:.64,y:.42},mo:{x:.5,y:.7}};this.placeMarks();$("#fW").value=$("#fH").value=$("#fB").value=1;$("#fwV").textContent=$("#fhV").textContent="1"},
+  downscale(blob,max){return new Promise(res=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*s|0;c.height=img.height*s|0;c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.toBlob(b=>res(b),"image/jpeg",.9)};img.src=URL.createObjectURL(blob)})},
+  hideMarks(){["mLE","mRE","mMO"].forEach(id=>$("#"+id).classList.add("hidden"))},
+  placeMarks(){const w=$("#faceWrap");const r=w.getBoundingClientRect();const img=$("#faceImg");const rr=this.imgRect();[["mLE","le"],["mRE","re"],["mMO","mo"]].forEach(([id,k])=>{const el=$("#"+id);el.classList.remove("hidden");el.style.left=(rr.x+this.marks[k].x*rr.w)+"px";el.style.top=(rr.y+this.marks[k].y*rr.h)+"px"})},
+  imgRect(){const w=$("#faceWrap"),img=$("#faceImg");const W=w.clientWidth,H=w.clientHeight;const iw=img.naturalWidth||1,ih=img.naturalHeight||1;const sc=Math.max(W/iw,H/ih);const dw=iw*sc,dh=ih*sc;return{x:(W-dw)/2,y:(H-dh)/2,w:dw,h:dh}},
+  drag(el){const k={mLE:"le",mRE:"re",mMO:"mo"}[el.id];let on=false;const mv=e=>{if(!on)return;const p=e.touches?e.touches[0]:e;const w=$("#faceWrap").getBoundingClientRect();const rr=this.imgRect();const x=clamp((p.clientX-w.left-rr.x)/rr.w,0,1),y=clamp((p.clientY-w.top-rr.y)/rr.h,0,1);this.marks[k]={x,y};this.placeMarks();e.preventDefault()};el.addEventListener("mousedown",()=>on=true);el.addEventListener("touchstart",()=>on=true,{passive:true});window.addEventListener("mousemove",mv);window.addEventListener("touchmove",mv,{passive:false});window.addEventListener("mouseup",()=>{if(on){on=false;this.preview()}});window.addEventListener("touchend",()=>{if(on){on=false;this.preview()}})},
+  faceObj(){return{id:uid(),blob:this.blob,le:this.marks.le,re:this.marks.re,mo:this.marks.mo,w:+$("#fW").value,h:+$("#fH").value,b:+$("#fB").value}},
+  preview(){if(!this.blob)return;clearTimeout(this.pt);this.pt=setTimeout(()=>AV.setFace(this.faceObj()),120)},
+  async apply(){if(!this.blob)return;const f=this.faceObj();S.persona.face=f;S.persona.avatar.noPhoto=false;$("#swNoPhoto").classList.remove("on");await savePersona();await AV.setFace(f);const ph={id:uid(),p:S.persona.id,blob:this.blob,cap:"顔写真",t:now(),face:true,marks:{le:f.le,re:f.re,mo:f.mo,w:f.w,h:f.h,b:f.b}};await DB.put("photos",ph);S.photos.push(ph);this.renderThumbs();MEM.life();toast("アバターに顔を適用しました");go("home")},
+  reset(){this.blob=null;$("#faceImg").classList.add("hidden");$("#faceEdit").classList.add("hidden");$("#faceGuide").classList.remove("hidden");this.hideMarks();if(S.persona.face)AV.setFace(S.persona.face)},
+  renderThumbs(){const fs=S.photos.filter(p=>p.face);$("#faceThumbs").innerHTML=fs.map(p=>`<div class="thumb" data-f="${p.id}"><img src="${blobUrl("ph-"+p.id,p.blob)}"><button class="x" data-x="${p.id}">×</button></div>`).join("")||`<div class="mini">なし</div>`;$$("#faceThumbs .thumb").forEach(t=>t.onclick=async e=>{if(e.target.dataset.x){if(guestBlock())return;await DB.del("photos",e.target.dataset.x);S.photos=S.photos.filter(p=>p.id!==e.target.dataset.x);this.renderThumbs();return}const p=S.photos.find(p=>p.id===t.dataset.f);if(p.marks){const f={id:p.id,blob:p.blob,...p.marks};S.persona.face=f;savePersona();AV.setFace(f);toast("この顔に切り替えました")}})},
+  rotateFace(){const fs=S.photos.filter(p=>p.face&&p.marks);if(fs.length<2)return;const p=pick(fs);AV.setFace({id:p.id,blob:p.blob,...p.marks})}
+};
+const CAPSULE={
+  init(){
+    $("#cpCond").onchange=e=>{$("#cpKey").hidden=e.target.value!=="ask";$("#cpDate").disabled=e.target.value==="ask"};
+    $("#cpRec").onclick=()=>this.rec();$("#cpFile").onchange=e=>{const f=e.target.files[0];if(f){this.att=f;$("#cpRecState").textContent="📎 "+f.name}};
+    $("#cpSave").onclick=()=>this.save();
+    $("#anAdd").onclick=()=>{if(guestBlock())return;const n=$("#anName").value.trim(),d=$("#anDate").value;if(!n||!d)return;(S.persona.anniv=S.persona.anniv||[]).push({name:n,date:d});savePersona();$("#anName").value="";this.render()};
+    this.render();
+  },
+  async rec(){if(this.on){this.on=false;this.att=await REC.end();$("#cpRec").textContent="🎙 声を添える";$("#cpRec").classList.remove("rec");$("#cpRecState").textContent="🎙 録音済み";return}try{await REC.begin(null)}catch(e){toast("マイクを使えません");return}this.on=true;$("#cpRec").textContent="■ 停止";$("#cpRec").classList.add("rec")},
+  async save(){if(guestBlock())return;const c={id:uid(),p:S.persona.id,to:$("#cpTo").value.trim(),date:$("#cpDate").value,cond:$("#cpCond").value,key:$("#cpKey").value.trim(),msg:$("#cpMsg").value.trim(),att:this.att||null,attType:this.att?this.att.type:"",t:now(),opened:0};
+    if(!c.msg&&!c.att){toast("メッセージを入力してください");return}if(c.cond!=="ask"&&!c.date){toast("開封日を入力してください");return}if(c.cond==="ask"&&!c.key){toast("合言葉を入力してください");return}
+    await DB.put("capsules",c);S.capsules.push(c);this.att=null;$("#cpMsg").value="";$("#cpTo").value="";$("#cpKey").value="";$("#cpRecState").textContent="なし";this.render();toast("封をしました");AV.setEmotion("love")},
+  canOpen(c){if(c.cond==="ask")return false;const d=new Date(c.date),n=new Date();if(c.cond==="birthday")return d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();return n>=d},
+  render(){$("#cpCount").textContent=`${S.capsules.length}通`;
+    $("#cpList").innerHTML=S.capsules.length?S.capsules.map(c=>{const open=this.canOpen(c)||c.opened;return`<div class="item"><div class="body"><div class="t">${open?"💌":"🔒"} ${esc(c.to||"宛先なし")} <span class="badge">${c.cond==="ask"?"合言葉":c.cond==="birthday"?"毎年 "+c.date.slice(5):c.date}</span></div><div class="d">${open?esc(c.msg):"（封がされています）"}</div>${open&&c.att?`<div class="m"><button class="btn sm sec" data-a="${c.id}">▶ 添付を開く</button></div>`:""}</div><div class="acts">${open?`<button data-o="${c.id}">🔈</button>`:""}<button data-d="${c.id}">🗑</button></div></div>`}).join(""):`<div class="empty">まだ手紙がありません</div>`;
+    $$("#cpList [data-d]").forEach(b=>b.onclick=async()=>{if(guestBlock())return;if(!confirm("削除しますか？"))return;await DB.del("capsules",b.dataset.d);S.capsules=S.capsules.filter(c=>c.id!==b.dataset.d);this.render()});
+    $$("#cpList [data-o]").forEach(b=>b.onclick=()=>this.open(S.capsules.find(c=>c.id===b.dataset.o)));
+    $$("#cpList [data-a]").forEach(b=>b.onclick=()=>this.showAtt(S.capsules.find(c=>c.id===b.dataset.a)));
+    const an=S.persona.anniv||[];$("#anList").innerHTML=an.map((a,i)=>`<div class="item"><div class="body"><div class="t">${esc(a.name)}</div><div class="m">${a.date}</div></div><div class="acts"><button data-an="${i}">🗑</button></div></div>`).join("")||`<div class="mini">なし</div>`;
+    $$("#anList [data-an]").forEach(b=>b.onclick=()=>{if(guestBlock())return;S.persona.anniv.splice(+b.dataset.an,1);savePersona();this.render()});
+  },
+  async open(c){c.opened=1;await DB.put("capsules",c);go("home");await CHAT.reply({text:(c.to?`${c.to}。`:"")+c.msg,emotion:"love"});if(c.att&&c.attType.startsWith("audio"))await VOICE.playBlob(c.att)},
+  showAtt(c){const u=URL.createObjectURL(c.att);const t=c.attType;modal(`<h2>${esc(c.to)}への添付</h2>${t.startsWith("image")?`<img src="${u}" style="width:100%;border-radius:12px">`:t.startsWith("video")?`<video src="${u}" controls style="width:100%;border-radius:12px"></video>`:`<audio src="${u}" controls style="width:100%"></audio>`}<button class="btn sec wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`)},
+  async tryKey(text){const t=text.trim();const c=S.capsules.find(c=>c.cond==="ask"&&c.key&&t.includes(c.key));if(!c)return false;await this.open(c);this.render();return true},
+  checkToday(){const due=S.capsules.filter(c=>!c.opened&&this.canOpen(c));if(due.length){setTimeout(async()=>{await CHAT.reply({text:`${S.persona.you||"あなた"}、${due[0].to?due[0].to+"への":""}手紙を預かっているんだ。読むよ。`,emotion:"think"});await sleep(800);await this.open(due[0]);this.render()},4000)}}
+};
+
+const ALBUM={
+  init(){$("#alFile").onchange=async e=>{if(guestBlock())return;for(const f of e.target.files){const b=await FACE.downscale(f,1600);const cap=prompt(`「${f.name}」の説明（いつ・どこで・誰と）`,"")||"";const ph={id:uid(),p:S.persona.id,blob:b,cap,t:now()};await DB.put("photos",ph);S.photos.push(ph);if(cap){const m={id:uid(),p:S.persona.id,t:now(),cat:"思い出",text:`写真の思い出: ${cap}`,tags:["写真"],photo:ph.id};await DB.put("memories",m);S.memories.unshift(m)}}e.target.value="";this.render();MEM.render();toast("追加しました")};
+    $("#alSlide").onclick=()=>this.slide();this.render()},
+  render(){const ps=S.photos.filter(p=>!p.face);$("#alGrid").innerHTML=ps.length?ps.map(p=>`<div class="thumb"><img src="${blobUrl("ph-"+p.id,p.blob)}" data-v="${p.id}"><div class="cap">${esc(p.cap||"")}</div><button class="x" data-x="${p.id}">×</button></div>`).join(""):`<div class="empty" style="grid-column:1/-1">写真がありません</div>`;
+    $$("#alGrid [data-x]").forEach(b=>b.onclick=async()=>{if(guestBlock())return;if(!confirm("削除しますか？"))return;await DB.del("photos",b.dataset.x);S.photos=S.photos.filter(p=>p.id!==b.dataset.x);this.render()});
+    $$("#alGrid [data-v]").forEach(i=>i.onclick=()=>{const p=S.photos.find(p=>p.id===i.dataset.v);modal(`<img src="${blobUrl("ph-"+p.id,p.blob)}" style="width:100%;border-radius:12px"><p class="sub" style="margin-top:8px">${esc(p.cap||"")}</p><div class="row" style="margin-top:10px"><button class="btn" id="alTalk">💬 この写真について話す</button><button class="btn sec" onclick="closeModal()">閉じる</button></div>`);$("#alTalk").onclick=()=>{closeModal();go("home");CHAT.send(`この写真のこと覚えてる？${p.cap||""}`)}});
+    $("#diaryList").innerHTML=S.diary.slice(0,50).map(d=>`<div class="item"><div class="body"><div class="d">${esc(d.text)}</div><div class="m">${fmtD(d.t)} ${fmtT(d.t)}</div></div></div>`).join("")||`<div class="empty">会話するとここに記録されます</div>`},
+  slide(){const ps=S.photos.filter(p=>!p.face);if(!ps.length){toast("写真がありません");return}let i=0;modal(`<img id="slImg" style="width:100%;border-radius:12px;transition:opacity .6s"><p class="sub" id="slCap" style="margin-top:8px;text-align:center"></p><button class="btn sec wide" style="margin-top:10px" id="slStop">停止</button>`);const show=()=>{const p=ps[i%ps.length];$("#slImg").src=blobUrl("ph-"+p.id,p.blob);$("#slCap").textContent=p.cap||"";if(p.cap&&S.settings.speak)VOICE.say(pick(["これはなあ、","懐かしいなあ。","覚えてるよ。"])+p.cap,{allowRecorded:false});i++};show();const iv=setInterval(show,6000);$("#slStop").onclick=()=>{clearInterval(iv);VOICE.stop();closeModal()}}
+};
+
+const BACKUP={
+  init(){$("#bkExport").onclick=()=>this.exportAll();$("#bkFile").onchange=e=>{const f=e.target.files[0];if(f)this.importFile(f);e.target.value=""};$("#bkShare").onclick=()=>this.share();
+    $("#jbId").value=S.settings.jbId;$("#jbKey").value=S.settings.jbKey;$("#jbId").onchange=e=>{S.settings.jbId=e.target.value.trim();saveSettings()};$("#jbKey").onchange=e=>{S.settings.jbKey=e.target.value.trim();saveSettings()};
+    $("#jbPush").onclick=()=>this.jb("push");$("#jbPull").onclick=()=>this.jb("pull")},
+  b64(blob){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)})},
+  async unb64(s){const r=await fetch(s);return r.blob()},
+  async pack(withBlobs=true){const conv=async(arr,keys)=>Promise.all(arr.map(async o=>{const c={...o};for(const k of keys)if(c[k]instanceof Blob)c[k]=withBlobs?await this.b64(c[k]):null;return c}));
+    const personas=await Promise.all(S.personas.map(async p=>{const c=JSON.parse(JSON.stringify({...p,face:null}));if(p.face&&withBlobs)c.face={...p.face,blob:await this.b64(p.face.blob)};return c}));
+    const all=async(n,keys)=>conv(await DB.all(n),keys);
+    return{app:"TOWA",ver:VERSION,t:now(),settings:{...S.settings,token:"",jbKey:""},personas,memories:await all("memories",[]),voices:withBlobs?await all("voices",["blob"]):[],photos:withBlobs?await all("photos",["blob"]):[],capsules:await all("capsules",["att"]),diary:await all("diary",[]),chat:await all("chat",[])}},
+  async encrypt(text,pass){const enc=new TextEncoder();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const km=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt"]);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(text));return JSON.stringify({enc:1,salt:[...salt],iv:[...iv],ct:btoa(String.fromCharCode(...new Uint8Array(ct)))})},
+  async decrypt(obj,pass){const enc=new TextEncoder();const km=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:new Uint8Array(obj.salt),iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);const ct=Uint8Array.from(atob(obj.ct),c=>c.charCodeAt(0));const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(obj.iv)},key,ct);return new TextDecoder().decode(pt)},
+  async exportAll(){toast("書き出し中…");const d=await this.pack(true);let text=JSON.stringify(d);const pass=$("#bkPass").value;if(pass)text=await this.encrypt(text,pass);const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=`TOWA_${S.persona.name}_${new Date().toISOString().slice(0,10)}.towa`;a.click();toast("書き出しました")},
+  async importFile(f){if(guestBlock())return;let text=await f.text();let obj;try{obj=JSON.parse(text)}catch(e){toast("ファイルが壊れています");return}if(obj.enc){const pass=prompt("パスワード");if(pass===null)return;try{obj=JSON.parse(await this.decrypt(obj,pass))}catch(e){toast("パスワードが違います");return}}if(obj.app!=="TOWA"){toast("TOWAのバックアップではありません");return}if(!confirm(`${obj.personas.length}人分のデータを取り込みます（既存データとマージ）。よろしいですか？`))return;await this.restore(obj);toast("取り込みました。再読み込みします");setTimeout(()=>location.reload(),800)},
+  async restore(obj){for(const p of obj.personas){if(p.face&&p.face.blob)p.face.blob=await this.unb64(p.face.blob);await DB.put("personas",p)}
+    const put=async(n,arr,keys)=>{for(const o of arr||[]){for(const k of keys)if(typeof o[k]==="string"&&o[k].startsWith("data:"))o[k]=await this.unb64(o[k]);await DB.put(n,o)}};
+    await put("memories",obj.memories,[]);await put("voices",obj.voices,["blob"]);await put("photos",obj.photos,["blob"]);await put("capsules",obj.capsules,["att"]);await put("diary",obj.diary,[]);await put("chat",obj.chat,[]);
+    if(obj.settings){const keep={worker:S.settings.worker,token:S.settings.token,jbKey:S.settings.jbKey,pin:S.settings.pin,pinOn:S.settings.pinOn};Object.assign(S.settings,obj.settings,keep);await saveSettings()}},
+  async share(){const d=await this.pack(false);const text=JSON.stringify(d);if(text.length>60000){toast("データが大きいため、書き出しファイルで共有してください");return}const b=btoa(unescape(encodeURIComponent(text)));const url=location.origin+location.pathname+"#import="+b;try{await navigator.clipboard.writeText(url);toast("共有リンクをコピーしました（テキストのみ）")}catch(e){prompt("リンク",url)}},
+  async jb(dir){const s=S.settings;if(!s.jbId||!s.jbKey){toast("Bin IDとKeyを設定してください");return}$("#jbState").textContent="通信中…";try{if(dir==="push"){const d=await this.pack(false);const r=await fetch(`https://api.jsonbin.io/v3/b/${s.jbId}`,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":s.jbKey},body:JSON.stringify(d)});if(!r.ok)throw 0;$("#jbState").textContent="送信完了 "+fmtT(now())}else{const r=await fetch(`https://api.jsonbin.io/v3/b/${s.jbId}/latest`,{headers:{"X-Master-Key":s.jbKey}});if(!r.ok)throw 0;const j=await r.json();await this.restore(j.record);$("#jbState").textContent="受信完了";setTimeout(()=>location.reload(),600)}}catch(e){$("#jbState").textContent="失敗";toast("JSONBin通信に失敗しました")}},
+  async hashImport(){const m=location.hash.match(/#import=(.+)/);if(!m)return;try{const obj=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(obj.app==="TOWA"&&confirm("共有リンクからデータを取り込みますか？")){await this.restore(obj);history.replaceState(null,"",location.pathname);location.reload()}}catch(e){}history.replaceState(null,"",location.pathname)}
+};
+
+function sw(sel,key,cb){const el=$(sel);el.classList.toggle("on",!!S.settings[key]);el.onclick=()=>{S.settings[key]=!S.settings[key];el.classList.toggle("on",S.settings[key]);saveSettings();if(cb)cb(S.settings[key])}}
+function modal(html){$("#modalBody").innerHTML=html;$("#ovModal").classList.add("show")}
+function closeModal(){$("#ovModal").classList.remove("show")}
+$("#ovModal").addEventListener("click",e=>{if(e.target.id==="ovModal")closeModal()});
+
+const SET={
+  init(){
+    const s=S.settings,p=S.persona;
+    this.fillPersona();
+    $("#personaSel").onchange=async e=>{s.personaId=e.target.value;await saveSettings();location.reload()};
+    $("#personaNew").onclick=async()=>{if(guestBlock())return;if(s.plan==="FREE"&&S.personas.length>=2){toast("FREEプランは2人まで。PREMIUMで無制限");return}const n=prompt("名前");if(!n)return;const np=newPersona(n);await DB.put("personas",np);s.personaId=np.id;await saveSettings();location.reload()};
+    $("#personaDel").onclick=async()=>{if(guestBlock())return;if(S.personas.length<2){toast("最後のプロフィールは削除できません");return}if(!confirm(`「${p.name}」の全データを削除します。本当によろしいですか？`))return;for(const n of["memories","voices","photos","capsules","diary","chat"]){for(const o of await DB.all(n,p.id))await DB.del(n,o.id)}await DB.del("personas",p.id);s.personaId="";await saveSettings();location.reload()};
+    $("#pfName").value=p.name;$("#pfSelf").value=p.self;$("#pfYou").value=p.you;$("#pfBirth").value=p.birth;$("#pfPlace").value=p.place;$("#pfJob").value=p.job;$("#pfStyle").value=p.style;$("#pfValues").value=p.values;$("#pfLikes").value=p.likes;$("#pfDislikes").value=p.dislikes;$("#pfFamily").value=p.family;
+    $("#pfTraits").innerHTML=TRAITS.map(t=>`<span class="tag ${p.traits.includes(t)?"on":""}">${t}</span>`).join("");$$("#pfTraits .tag").forEach(t=>t.onclick=()=>t.classList.toggle("on"));
+    $("#pfSave").onclick=async()=>{if(guestBlock())return;Object.assign(p,{name:$("#pfName").value.trim()||p.name,self:$("#pfSelf").value.trim(),you:$("#pfYou").value.trim(),birth:$("#pfBirth").value,place:$("#pfPlace").value.trim(),job:$("#pfJob").value.trim(),style:$("#pfStyle").value.trim(),values:$("#pfValues").value.trim(),likes:$("#pfLikes").value.trim(),dislikes:$("#pfDislikes").value.trim(),family:$("#pfFamily").value.trim(),traits:$$("#pfTraits .tag.on").map(t=>t.textContent)});await savePersona();$("#pName").textContent=p.name;this.fillPersona();CHAT.quick();toast("保存しました")};
+    $("#stWorker").value=s.worker;$("#stToken").value=s.token;$("#stModel").value=s.model;$("#stExtra").value=s.extra;
+    $("#stWorker").onchange=e=>{s.worker=e.target.value.trim();saveSettings();this.aiState()};$("#stToken").onchange=e=>{s.token=e.target.value.trim();saveSettings()};$("#stModel").onchange=e=>{s.model=e.target.value;saveSettings()};$("#stExtra").onchange=e=>{s.extra=e.target.value;saveSettings()};
+    $("#stTest").onclick=async()=>{$("#stTestR").innerHTML='<span class="spin"></span>';try{const r=await fetch(s.worker.replace(/\/$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.token},body:JSON.stringify({model:s.model,system:"一言だけ日本語で挨拶して",messages:[{role:"user",content:"テスト"}],max_tokens:30})});const j=await r.json();$("#stTestR").textContent=r.ok?"✅ "+((j.content||[])[0]?.text||"OK"):"❌ "+(j.error?.message||r.status)}catch(e){$("#stTestR").textContent="❌ 接続できません"}};
+    sw("#swSpeak","speak");sw("#swHands","hands");sw("#swWake","wake",v=>WAKE.set(v));sw("#swIdleTalk","idleTalk");sw("#swGreet","greet");sw("#swDiary","diary");sw("#swTrack","track");
+    sw("#swBig","big",v=>document.documentElement.style.fontSize=v?"118%":"");if(s.big)document.documentElement.style.fontSize="118%";
+    sw("#swPin","pinOn");$("#stPin").value=s.pin;$("#stPin").onchange=e=>{s.pin=e.target.value.replace(/\D/g,"").slice(0,4);e.target.value=s.pin;saveSettings()};
+    sw("#swGuest","guest",v=>{if(v)toast("ゲストモード ON：編集がロックされます")});
+    $("#btnClearLog").onclick=async()=>{if(!confirm("会話履歴を消しますか？"))return;for(const c of S.chat)await DB.del("chat",c.id);S.chat=[];CHAT.render()};
+    $("#stTheme").value=s.theme;$("#stTheme").onchange=e=>{s.theme=e.target.value;saveSettings();applyTheme()};
+    $("#stScene").value=s.scene;$("#stScene").onchange=e=>{s.scene=e.target.value;saveSettings();FX.seed()};
+    $("#stZoom").value=s.zoom;$("#stZoom").oninput=e=>{s.zoom=+e.target.value;saveSettings()};
+    $("#planBadge").textContent=s.plan;$("#licApply").onclick=()=>this.license($("#licKey").value.trim());$("#licBuy").href="https://mondocolo.jp/towa";
+    $("#btnLicense").onclick=()=>modal(`<h2>利用規約・著作権</h2><p class="sub" style="line-height:1.9">本ソフトウェア「TOWA」およびそのデザイン・プログラム・文言・ロゴの一切の著作権は <b>MONDOCOLO STUDIO.</b>（株式会社MONDOCOLO）に帰属します。<br><br>1. 利用者が登録した音声・画像・文章などのデータの権利は利用者本人（または故人の相続人）に帰属し、MONDOCOLO STUDIO. は利用者の許可なくこれらを利用しません。データは利用者の端末内に保存され、利用者が設定した場合を除き外部に送信されません。<br>2. 本ソフトウェアの複製・改変・再配布・リバースエンジニアリングを禁じます。<br>3. 本ソフトウェアは現状有姿で提供され、データの消失・故障・逸失利益等について MONDOCOLO STUDIO. は責任を負いません。定期的なバックアップを推奨します。<br>4. 故人を偽って第三者を欺く目的での利用を禁じます。<br>5. 本規約は日本法に準拠し、長野地方裁判所を専属的合意管轄裁判所とします。<br><br>© ${new Date().getFullYear()} MONDOCOLO STUDIO. All rights reserved.</p><button class="btn wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`);
+    $("#btnInstall").onclick=()=>{if(window.deferredPrompt){window.deferredPrompt.prompt()}else modal(`<h2>ホーム画面に追加</h2><p class="sub" style="line-height:1.9"><b>iPhone / iPad</b>: Safariの共有ボタン → 「ホーム画面に追加」<br><b>Android</b>: Chromeのメニュー → 「アプリをインストール」<br><b>PC</b>: アドレスバー右のインストールアイコン</p><button class="btn wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`)};
+    $("#btnWipe").onclick=async()=>{if(prompt("全データを削除します。「削除」と入力してください")!=="削除")return;for(const n of["kv","personas","memories","voices","photos","capsules","diary","chat"])await DB.clear(n);location.reload()};
+    $("#verLabel").textContent=VERSION;$("#yr").textContent=new Date().getFullYear();
+    this.aiState();
+  },
+  fillPersona(){$("#personaSel").innerHTML=S.personas.map(p=>`<option value="${p.id}" ${p.id===S.persona.id?"selected":""}>${esc(p.name)}</option>`).join("")},
+  aiState(){const on=!!S.settings.worker;$("#aiDot").classList.toggle("on",on);$("#aiLabel").textContent=on?"Claude":"ローカル"},
+  async license(k){if(!k)return;const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k+"|TOWA|MONDOCOLO")))).map(b=>b.toString(16).padStart(2,"0")).join("");if(/^TOWA-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)&&(h.startsWith("0")||h.startsWith("a")||h.startsWith("f"))){S.settings.plan="PREMIUM";saveSettings();$("#planBadge").textContent="PREMIUM";toast("PREMIUMを有効にしました")}else toast("無効なキーです")}
+};
+
+const WAKE={
+  on:false,
+  set(v){this.on=v;if(v)this.loop();else STT.stopL()},
+  loop(){if(!this.on||STT.on||AI.busy)return void(this.on&&setTimeout(()=>this.loop(),1500));STT.listen({continuous:true,interim:true,onResult:(t)=>{if(/ねえ|ねぇ|ねー|おーい|もしもし/.test(t)&&!this.hot){this.hot=true;STT.stopL();AV.setEmotion("surprised");VOICE.say("なんだい？",{allowRecorded:true}).then(()=>{CHAT.mic();const w=setInterval(()=>{if(!STT.on){clearInterval(w);this.hot=false;setTimeout(()=>this.loop(),2000)}},500)})}},onEnd:()=>{if(this.on&&!this.hot)setTimeout(()=>this.loop(),800)}})}
+};
+
+const KIOSK={
+  on:false,
+  toggle(){this.on=!this.on;document.body.classList.toggle("kiosk",this.on);if(this.on){toast("フォトフレームモード（画面タップで解除）",3000);this.tick();this.iv=setInterval(()=>this.tick(),1000);this.exit=e=>{if(e.target.closest("#chatDock,.overlay,.toast"))return;this.toggle()};setTimeout(()=>document.addEventListener("click",this.exit),500);if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{})}else{clearInterval(this.iv);document.removeEventListener("click",this.exit);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}},
+  tick(){const d=new Date();$("#clockT").textContent=d.toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});$("#clockD").textContent=d.toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"short"})}
+};
+
+const VIDREC={
+  on:false,
+  async toggle(){if(this.on){this.mr.stop();return}const cs=AV.renderer.domElement.captureStream(30);let stream=cs;try{const ctx=VOICE.ac();const dst=ctx.createMediaStreamDestination();VOICE.analyser.connect(dst);stream=new MediaStream([...cs.getVideoTracks(),...dst.stream.getAudioTracks()])}catch(e){}
+    const mime=["video/webm;codecs=vp9,opus","video/webm","video/mp4"].find(m=>MediaRecorder.isTypeSupported(m))||"";this.mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});const ch=[];this.mr.ondataavailable=e=>ch.push(e.data);this.mr.onstop=()=>{this.on=false;$("#btnRecVideo").classList.remove("rec");const b=new Blob(ch,{type:this.mr.mimeType});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`TOWA_${S.persona.name}_${Date.now()}.${this.mr.mimeType.includes("mp4")?"mp4":"webm"}`;a.click();toast("動画を保存しました")};this.mr.start();this.on=true;$("#btnRecVideo").classList.add("rec");toast("録画中… もう一度押すと停止")}
+};
+
+const OB={
+  step:0,
+  show(){$("#ovOnboard").classList.add("show");this.render()},
+  render(){$$("#obSteps i").forEach((i,k)=>i.classList.toggle("on",k<=this.step));const p=S.persona;const pages=[
+    `<div class="logo" style="justify-content:center;font-size:26px;margin:10px 0 20px"><div class="ring" style="width:40px;height:40px"><i></i></div>TOWA</div><h2 style="justify-content:center">永遠に生き続ける、あなた。</h2><p class="sub" style="text-align:center;line-height:2">声を録音し、顔を撮り、記憶を語る。<br>あなたは3Dアバターとなって、<br>大切な人といつまでも会話を続けます。</p><div class="hint">すべてのデータはこの端末の中に保存されます。<br>Claude AIを接続すると、より本人らしい会話ができます。</div><button class="btn wide" id="obNext" style="margin-top:16px">はじめる</button>`,
+    `<h2>誰のアバターを作りますか？</h2><label class="f">名前</label><input class="in" id="obName" value="${esc(p.name==="わたし"?"":p.name)}" placeholder="例: 山田 太郎"><label class="f">アバターの自称</label><input class="in" id="obSelf" placeholder="例: おじいちゃん / わし / 母さん"><label class="f">話し相手（家族）の呼び名</label><input class="in" id="obYou" placeholder="例: 太郎 / みんな"><label class="f">性格</label><div class="tags" id="obTraits">${TRAITS.map(t=>`<span class="tag">${t}</span>`).join("")}</div><div class="row" style="margin-top:16px"><button class="btn" id="obNext">次へ</button></div>`,
+    `<h2>話し方の特徴</h2><p class="sub">アバターの話し方を決めます。方言や口ぐせを入れると一気に本人らしくなります。</p><label class="f">話し方</label><textarea class="in" id="obStyle" placeholder="例: 信州弁。語尾に「〜ずら」「〜だに」。ゆっくり穏やかに話す。"></textarea><label class="f">口ぐせ・大切な言葉（改行区切り）</label><textarea class="in" id="obPhr" placeholder="なんとかなるさ&#10;ありがとうな"></textarea><div class="row" style="margin-top:16px"><button class="btn" id="obNext">次へ</button></div>`,
+    `<h2>準備ができました</h2><p class="sub" style="line-height:2">次におすすめの手順:</p><div class="list"><div class="item"><div class="body"><div class="t">1. 顔タブで正面写真を撮る</div><div class="d">アバターの顔になります</div></div></div><div class="item"><div class="body"><div class="t">2. 声タブで挨拶を録音する</div><div class="d">返事に本人の声が使われます</div></div></div><div class="item"><div class="body"><div class="t">3. 取材タブで質問に答える</div><div class="d">記憶が増えるほど本人らしくなります</div></div></div></div><button class="btn wide" id="obNext" style="margin-top:16px">アバターに会う</button>`];
+    $("#obPage").innerHTML=pages[this.step];
+    $$("#obTraits .tag").forEach(t=>t.onclick=()=>t.classList.toggle("on"));
+    $("#obNext").onclick=async()=>{if(this.step===1){p.name=$("#obName").value.trim()||"わたし";p.self=$("#obSelf").value.trim();p.you=$("#obYou").value.trim();p.traits=$$("#obTraits .tag.on").map(t=>t.textContent)}if(this.step===2){p.style=$("#obStyle").value.trim();p.phrases=$("#obPhr").value.split("\n").map(s=>s.trim()).filter(Boolean)}await savePersona();this.step++;if(this.step>=pages.length){$("#ovOnboard").classList.remove("show");$("#pName").textContent=p.name;SET.init();MEM.render();CHAT.quick();CHAT.greet()}else this.render()};
+  }
+};
+
+const PIN={
+  buf:"",
+  show(){return new Promise(res=>{const l=$("#lock");l.classList.add("show");$("#pinPad").innerHTML=[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k=>`<button data-k="${k}" ${k===""?"disabled style='opacity:0'":""}>${k}</button>`).join("");this.buf="";const dots=()=>$$("#pinDots i").forEach((d,i)=>d.classList.toggle("on",i<this.buf.length));$$("#pinPad button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==="⌫")this.buf=this.buf.slice(0,-1);else if(this.buf.length<4)this.buf+=k;dots();if(this.buf.length===4){if(this.buf===S.settings.pin){l.classList.remove("show");res()}else{toast("暗証番号が違います");this.buf="";setTimeout(dots,300)}}})})}
+};
+
+function applyTheme(){document.documentElement.dataset.theme=S.settings.theme||"";$('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()||"#0b0f1a"}
+function go(v){if(v!=="face"&&FACE.stream){FACE.stream.getTracks().forEach(t=>t.stop());FACE.stream=null;$("#faceCam").srcObject=null;$("#faceCam").classList.add("hidden");$("#fShot").disabled=true}$$(".view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v));$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));if(v==="home")setTimeout(()=>AV.resize(),50);if(v==="interview")IV.show();if(v==="face")FACE.placeMarks&&$("#faceImg").classList.contains("hidden")||FACE.placeMarks()}
+$$("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+async function boot(){
+  await DB.open();await loadAll();
+  applyTheme();
+  if(S.settings.pinOn&&S.settings.pin&&!S.firstRun)await PIN.show();
+  $("#pName").textContent=S.persona.name;
+  AV.init();FX.init();FX.seed();VOICE.init();
+  if(S.persona.face)await AV.setFace(S.persona.face);else AV.drawFace(true);
+  CHAT.init();MEM.init();IV.init();VB.init();FACE.init();CAPSULE.init();ALBUM.init();BACKUP.init();SET.init();
+  $("#btnKiosk").onclick=()=>KIOSK.toggle();
+  $("#btnSnap").onclick=()=>{const a=document.createElement("a");a.href=AV.snapshot();a.download=`TOWA_${S.persona.name}.png`;a.click();AV.setEmotion("wink");toast("写真を保存しました")};
+  $("#btnRecVideo").onclick=()=>VIDREC.toggle();
+  $("#btnScene").onclick=()=>{const o=["stars","sakura","sunset","snow","fireflies","plain","photo"];S.settings.scene=o[(o.indexOf(S.settings.scene)+1)%o.length];saveSettings();$("#stScene").value=S.settings.scene;FX.seed();toast($("#stScene").selectedOptions[0].textContent)};
+  $("#btnMute").onclick=()=>{S.settings.muted=!S.settings.muted;$("#btnMute").textContent=S.settings.muted?"🔇":"🔊";if(S.settings.muted)VOICE.stop();saveSettings()};$("#btnMute").textContent=S.settings.muted?"🔇":"🔊";
+  $("#btnFull").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.deferredPrompt=e});
+  window.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;if(e.key==="k")KIOSK.toggle();if(e.key==="m")CHAT.mic();if(e.key==="Escape"){closeModal();VOICE.stop()}});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)VOICE.stop()});
+  if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  await BACKUP.hashImport();
+  if(S.settings.wake)WAKE.set(true);
+  setInterval(()=>FACE.rotateFace(),90000);
+  if(S.firstRun)OB.show();else{CHAT.greet();CAPSULE.checkToday()}
+  const unlock=()=>{VOICE.ac();window.removeEventListener("pointerdown",unlock)};window.addEventListener("pointerdown",unlock);
+}
+boot().catch(e=>{console.error(e);document.body.insertAdjacentHTML("beforeend",`<div style="position:fixed;inset:0;background:#0b0f1a;color:#fff;padding:30px;z-index:999"><h2>起動エラー</h2><pre>${esc(e.stack||e)}</pre></div>`)});
+</script>
+</body>
+</html>
