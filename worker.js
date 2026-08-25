@@ -5,7 +5,7 @@ export default{
   async fetch(req,env){
     if(req.method==="OPTIONS")return new Response(null,{headers:CORS});
     const url=new URL(req.url);
-    if(req.method==="GET"&&url.pathname==="/")return json({app:"TOWA API",by:"MONDOCOLO STUDIO.",ok:true});
+    if(!["/chat","/tts","/clone"].includes(url.pathname))return env.ASSETS.fetch(req);
     const auth=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
     if(!env.APP_TOKEN||auth!==env.APP_TOKEN)return json({error:{message:"unauthorized"}},401);
     if(req.method!=="POST")return json({error:{message:"method"}},405);
@@ -35,7 +35,7 @@ export default{
     if(url.pathname==="/clone"){
       if(!env.ELEVENLABS_API_KEY)return json({error:{message:"tts not configured"}},501);
       const files=(body.files||[]).slice(0,10);
-      const fd=new FormData();fd.append("name",String(body.name||"TOWA").slice(0,60));
+      const fd=new FormData();fd.append("name",String(body.name||"MONDOCOLO AI").slice(0,60));
       for(const f of files){const b=await (await fetch(f.data)).blob();fd.append("files",b,f.name||"voice.webm")}
       const r=await fetch("https://api.elevenlabs.io/v1/voices/add",{method:"POST",headers:{"xi-api-key":env.ELEVENLABS_API_KEY},body:fd});
       return json(await r.json(),r.status);

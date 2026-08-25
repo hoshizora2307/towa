@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="TOWA - 大切な人の声と顔と記憶を、3Dアバターとして永遠に。">
-<title>TOWA | MONDOCOLO STUDIO.</title>
+<meta name="description" content="MONDOCOLO AI - 大切な人の声と顔と記憶を、3Dアバターとして永遠に。">
+<title>MONDOCOLO AI | MONDOCOLO STUDIO.</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b0f1a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23e6c67a' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e6c67a'/%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -24,7 +24,7 @@ button{cursor:pointer;border:0;background:none}
 a{color:var(--acc)}
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
 header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent);z-index:5}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2em;color:var(--gold)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.12em;font-size:15px;white-space:nowrap;color:var(--gold)}
 .logo .ring{width:26px;height:26px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center}
 .logo .ring i{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 3s infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.5}}
@@ -182,7 +182,7 @@ pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,
 <body>
 <div id="app">
 <header>
-  <div class="logo"><div class="ring"><i></i></div>TOWA</div>
+  <div class="logo"><div class="ring"><i></i></div>MONDOCOLO AI</div>
   <div class="hspace"></div>
   <div class="pill" id="pillPersona"><span>👤</span><b id="pName">—</b></div>
   <div class="pill" id="pillAI"><span class="dot" id="aiDot"></span><span id="aiLabel">ローカル</span></div>
@@ -368,7 +368,7 @@ pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,
     <div class="card">
       <h3>AI（Claude）接続</h3>
       <p class="mini">Cloudflare Worker のURLを入れると、記憶データを元にClaudeが本人らしく会話します。未設定時はローカル応答。</p>
-      <label class="f">Worker URL</label><input class="in" id="stWorker" placeholder="https://towa-api.xxxx.workers.dev">
+      <label class="f">Worker URL</label><input class="in" id="stWorker" placeholder="https://towa.hoshizora2307.workers.dev">
       <label class="f">アクセストークン</label><input class="in" id="stToken" type="password" placeholder="Workerに設定した APP_TOKEN">
       <label class="f">モデル</label><select class="in" id="stModel"><option value="claude-sonnet-4-5">claude-sonnet-4-5</option><option value="claude-opus-4-1">claude-opus-4-1</option><option value="claude-haiku-4-5">claude-haiku-4-5</option></select>
       <label class="f">追加の指示（任意）</label><textarea class="in" id="stExtra" placeholder="例: 孫には特に優しく。政治の話はしない。"></textarea>
@@ -400,7 +400,7 @@ pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,
     </div>
     <div class="card">
       <h3>バックアップ・同期</h3>
-      <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="bkExport">📦 全データを書き出し</button><label class="btn sm sec" for="bkFile">📥 読み込み</label><input type="file" id="bkFile" accept=".towa,.json" class="hidden"><button class="btn sm sec" id="bkShare">🔗 共有リンク</button></div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="bkExport">📦 全データを書き出し</button><label class="btn sm sec" for="bkFile">📥 読み込み</label><input type="file" id="bkFile" accept=".mai,.towa,.json" class="hidden"><button class="btn sm sec" id="bkShare">🔗 共有リンク</button></div>
       <label class="f">書き出し用パスワード（暗号化。空なら平文）</label><input class="in" id="bkPass" type="password">
       <h3>クラウド同期（JSONBin）</h3>
       <label class="f">Bin ID</label><input class="in" id="jbId"><label class="f">X-Master-Key</label><input class="in" id="jbKey" type="password">
@@ -416,11 +416,11 @@ pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,
     </div>
     <div class="card">
       <h3>このアプリについて</h3>
-      <p class="sub">TOWA — 永遠に生き続けるあなた。<br>声・顔・記憶を残し、3Dアバターとして家族と会話し続けるためのアプリ。</p>
+      <p class="sub">MONDOCOLO AI — 永遠に生き続けるあなた。<br>声・顔・記憶を残し、3Dアバターとして家族と会話し続けるためのアプリ。</p>
       <p class="mini" style="margin-top:8px">Version <span id="verLabel"></span></p>
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm sec" id="btnLicense">利用規約・著作権</button><button class="btn sm sec" id="btnInstall">📲 ホーム画面に追加</button><button class="btn sm danger" id="btnWipe">全データ削除</button></div>
     </div>
-    <div class="foot">© <span id="yr"></span> <b>MONDOCOLO STUDIO.</b> All rights reserved.<br>TOWA is a trademark of MONDOCOLO STUDIO.</div>
+    <div class="foot">© <span id="yr"></span> <b>MONDOCOLO STUDIO.</b> All rights reserved.<br>MONDOCOLO AI is a trademark of MONDOCOLO STUDIO.</div>
   </section>
 </main>
 <nav>
@@ -442,7 +442,7 @@ pre{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:rgba(0,0,
   </div>
 </div>
 <div class="overlay" id="ovModal"><div class="modal" id="modalBody"></div></div>
-<div class="lock" id="lock"><div><div class="logo" style="justify-content:center"><div class="ring"><i></i></div>TOWA</div><p class="sub" style="margin-top:10px">暗証番号を入力</p><div class="pin" id="pinDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pinPad"></div></div></div>
+<div class="lock" id="lock"><div><div class="logo" style="justify-content:center"><div class="ring"><i></i></div>MONDOCOLO AI</div><p class="sub" style="margin-top:10px">暗証番号を入力</p><div class="pin" id="pinDots"><i></i><i></i><i></i><i></i></div><div class="pad" id="pinPad"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const VERSION="1.0.0";
@@ -980,18 +980,18 @@ const BACKUP={
   async pack(withBlobs=true){const conv=async(arr,keys)=>Promise.all(arr.map(async o=>{const c={...o};for(const k of keys)if(c[k]instanceof Blob)c[k]=withBlobs?await this.b64(c[k]):null;return c}));
     const personas=await Promise.all(S.personas.map(async p=>{const c=JSON.parse(JSON.stringify({...p,face:null}));if(p.face&&withBlobs)c.face={...p.face,blob:await this.b64(p.face.blob)};return c}));
     const all=async(n,keys)=>conv(await DB.all(n),keys);
-    return{app:"TOWA",ver:VERSION,t:now(),settings:{...S.settings,token:"",jbKey:""},personas,memories:await all("memories",[]),voices:withBlobs?await all("voices",["blob"]):[],photos:withBlobs?await all("photos",["blob"]):[],capsules:await all("capsules",["att"]),diary:await all("diary",[]),chat:await all("chat",[])}},
+    return{app:"MONDOCOLO_AI",ver:VERSION,t:now(),settings:{...S.settings,token:"",jbKey:""},personas,memories:await all("memories",[]),voices:withBlobs?await all("voices",["blob"]):[],photos:withBlobs?await all("photos",["blob"]):[],capsules:await all("capsules",["att"]),diary:await all("diary",[]),chat:await all("chat",[])}},
   async encrypt(text,pass){const enc=new TextEncoder();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const km=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt"]);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(text));return JSON.stringify({enc:1,salt:[...salt],iv:[...iv],ct:btoa(String.fromCharCode(...new Uint8Array(ct)))})},
   async decrypt(obj,pass){const enc=new TextEncoder();const km=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:new Uint8Array(obj.salt),iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);const ct=Uint8Array.from(atob(obj.ct),c=>c.charCodeAt(0));const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(obj.iv)},key,ct);return new TextDecoder().decode(pt)},
-  async exportAll(){toast("書き出し中…");const d=await this.pack(true);let text=JSON.stringify(d);const pass=$("#bkPass").value;if(pass)text=await this.encrypt(text,pass);const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=`TOWA_${S.persona.name}_${new Date().toISOString().slice(0,10)}.towa`;a.click();toast("書き出しました")},
-  async importFile(f){if(guestBlock())return;let text=await f.text();let obj;try{obj=JSON.parse(text)}catch(e){toast("ファイルが壊れています");return}if(obj.enc){const pass=prompt("パスワード");if(pass===null)return;try{obj=JSON.parse(await this.decrypt(obj,pass))}catch(e){toast("パスワードが違います");return}}if(obj.app!=="TOWA"){toast("TOWAのバックアップではありません");return}if(!confirm(`${obj.personas.length}人分のデータを取り込みます（既存データとマージ）。よろしいですか？`))return;await this.restore(obj);toast("取り込みました。再読み込みします");setTimeout(()=>location.reload(),800)},
+  async exportAll(){toast("書き出し中…");const d=await this.pack(true);let text=JSON.stringify(d);const pass=$("#bkPass").value;if(pass)text=await this.encrypt(text,pass);const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=`MONDOCOLO_AI_${S.persona.name}_${new Date().toISOString().slice(0,10)}.mai`;a.click();toast("書き出しました")},
+  async importFile(f){if(guestBlock())return;let text=await f.text();let obj;try{obj=JSON.parse(text)}catch(e){toast("ファイルが壊れています");return}if(obj.enc){const pass=prompt("パスワード");if(pass===null)return;try{obj=JSON.parse(await this.decrypt(obj,pass))}catch(e){toast("パスワードが違います");return}}if(obj.app!=="MONDOCOLO_AI"&&obj.app!=="TOWA"){toast("MONDOCOLO AIのバックアップではありません");return}if(!confirm(`${obj.personas.length}人分のデータを取り込みます（既存データとマージ）。よろしいですか？`))return;await this.restore(obj);toast("取り込みました。再読み込みします");setTimeout(()=>location.reload(),800)},
   async restore(obj){for(const p of obj.personas){if(p.face&&p.face.blob)p.face.blob=await this.unb64(p.face.blob);await DB.put("personas",p)}
     const put=async(n,arr,keys)=>{for(const o of arr||[]){for(const k of keys)if(typeof o[k]==="string"&&o[k].startsWith("data:"))o[k]=await this.unb64(o[k]);await DB.put(n,o)}};
     await put("memories",obj.memories,[]);await put("voices",obj.voices,["blob"]);await put("photos",obj.photos,["blob"]);await put("capsules",obj.capsules,["att"]);await put("diary",obj.diary,[]);await put("chat",obj.chat,[]);
     if(obj.settings){const keep={worker:S.settings.worker,token:S.settings.token,jbKey:S.settings.jbKey,pin:S.settings.pin,pinOn:S.settings.pinOn};Object.assign(S.settings,obj.settings,keep);await saveSettings()}},
   async share(){const d=await this.pack(false);const text=JSON.stringify(d);if(text.length>60000){toast("データが大きいため、書き出しファイルで共有してください");return}const b=btoa(unescape(encodeURIComponent(text)));const url=location.origin+location.pathname+"#import="+b;try{await navigator.clipboard.writeText(url);toast("共有リンクをコピーしました（テキストのみ）")}catch(e){prompt("リンク",url)}},
   async jb(dir){const s=S.settings;if(!s.jbId||!s.jbKey){toast("Bin IDとKeyを設定してください");return}$("#jbState").textContent="通信中…";try{if(dir==="push"){const d=await this.pack(false);const r=await fetch(`https://api.jsonbin.io/v3/b/${s.jbId}`,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":s.jbKey},body:JSON.stringify(d)});if(!r.ok)throw 0;$("#jbState").textContent="送信完了 "+fmtT(now())}else{const r=await fetch(`https://api.jsonbin.io/v3/b/${s.jbId}/latest`,{headers:{"X-Master-Key":s.jbKey}});if(!r.ok)throw 0;const j=await r.json();await this.restore(j.record);$("#jbState").textContent="受信完了";setTimeout(()=>location.reload(),600)}}catch(e){$("#jbState").textContent="失敗";toast("JSONBin通信に失敗しました")}},
-  async hashImport(){const m=location.hash.match(/#import=(.+)/);if(!m)return;try{const obj=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(obj.app==="TOWA"&&confirm("共有リンクからデータを取り込みますか？")){await this.restore(obj);history.replaceState(null,"",location.pathname);location.reload()}}catch(e){}history.replaceState(null,"",location.pathname)}
+  async hashImport(){const m=location.hash.match(/#import=(.+)/);if(!m)return;try{const obj=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if((obj.app==="MONDOCOLO_AI"||obj.app==="TOWA")&&confirm("共有リンクからデータを取り込みますか？")){await this.restore(obj);history.replaceState(null,"",location.pathname);location.reload()}}catch(e){}history.replaceState(null,"",location.pathname)}
 };
 
 function sw(sel,key,cb){const el=$(sel);el.classList.toggle("on",!!S.settings[key]);el.onclick=()=>{S.settings[key]=!S.settings[key];el.classList.toggle("on",S.settings[key]);saveSettings();if(cb)cb(S.settings[key])}}
@@ -1020,16 +1020,16 @@ const SET={
     $("#stTheme").value=s.theme;$("#stTheme").onchange=e=>{s.theme=e.target.value;saveSettings();applyTheme()};
     $("#stScene").value=s.scene;$("#stScene").onchange=e=>{s.scene=e.target.value;saveSettings();FX.seed()};
     $("#stZoom").value=s.zoom;$("#stZoom").oninput=e=>{s.zoom=+e.target.value;saveSettings()};
-    $("#planBadge").textContent=s.plan;$("#licApply").onclick=()=>this.license($("#licKey").value.trim());$("#licBuy").href="https://mondocolo.jp/towa";
-    $("#btnLicense").onclick=()=>modal(`<h2>利用規約・著作権</h2><p class="sub" style="line-height:1.9">本ソフトウェア「TOWA」およびそのデザイン・プログラム・文言・ロゴの一切の著作権は <b>MONDOCOLO STUDIO.</b>（株式会社MONDOCOLO）に帰属します。<br><br>1. 利用者が登録した音声・画像・文章などのデータの権利は利用者本人（または故人の相続人）に帰属し、MONDOCOLO STUDIO. は利用者の許可なくこれらを利用しません。データは利用者の端末内に保存され、利用者が設定した場合を除き外部に送信されません。<br>2. 本ソフトウェアの複製・改変・再配布・リバースエンジニアリングを禁じます。<br>3. 本ソフトウェアは現状有姿で提供され、データの消失・故障・逸失利益等について MONDOCOLO STUDIO. は責任を負いません。定期的なバックアップを推奨します。<br>4. 故人を偽って第三者を欺く目的での利用を禁じます。<br>5. 本規約は日本法に準拠し、長野地方裁判所を専属的合意管轄裁判所とします。<br><br>© ${new Date().getFullYear()} MONDOCOLO STUDIO. All rights reserved.</p><button class="btn wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`);
+    $("#planBadge").textContent=s.plan;$("#licApply").onclick=()=>this.license($("#licKey").value.trim());$("#licBuy").href="https://mondocolo.jp/ai";
+    $("#btnLicense").onclick=()=>modal(`<h2>利用規約・著作権</h2><p class="sub" style="line-height:1.9">本ソフトウェア「MONDOCOLO AI」およびそのデザイン・プログラム・文言・ロゴの一切の著作権は <b>MONDOCOLO STUDIO.</b>（株式会社MONDOCOLO）に帰属します。<br><br>1. 利用者が登録した音声・画像・文章などのデータの権利は利用者本人（または故人の相続人）に帰属し、MONDOCOLO STUDIO. は利用者の許可なくこれらを利用しません。データは利用者の端末内に保存され、利用者が設定した場合を除き外部に送信されません。<br>2. 本ソフトウェアの複製・改変・再配布・リバースエンジニアリングを禁じます。<br>3. 本ソフトウェアは現状有姿で提供され、データの消失・故障・逸失利益等について MONDOCOLO STUDIO. は責任を負いません。定期的なバックアップを推奨します。<br>4. 故人を偽って第三者を欺く目的での利用を禁じます。<br>5. 本規約は日本法に準拠し、長野地方裁判所を専属的合意管轄裁判所とします。<br><br>© ${new Date().getFullYear()} MONDOCOLO STUDIO. All rights reserved.</p><button class="btn wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`);
     $("#btnInstall").onclick=()=>{if(window.deferredPrompt){window.deferredPrompt.prompt()}else modal(`<h2>ホーム画面に追加</h2><p class="sub" style="line-height:1.9"><b>iPhone / iPad</b>: Safariの共有ボタン → 「ホーム画面に追加」<br><b>Android</b>: Chromeのメニュー → 「アプリをインストール」<br><b>PC</b>: アドレスバー右のインストールアイコン</p><button class="btn wide" style="margin-top:12px" onclick="closeModal()">閉じる</button>`)};
     $("#btnWipe").onclick=async()=>{if(prompt("全データを削除します。「削除」と入力してください")!=="削除")return;for(const n of["kv","personas","memories","voices","photos","capsules","diary","chat"])await DB.clear(n);location.reload()};
     $("#verLabel").textContent=VERSION;$("#yr").textContent=new Date().getFullYear();
     this.aiState();
   },
   fillPersona(){$("#personaSel").innerHTML=S.personas.map(p=>`<option value="${p.id}" ${p.id===S.persona.id?"selected":""}>${esc(p.name)}</option>`).join("")},
-  aiState(){const on=!!S.settings.worker;$("#aiDot").classList.toggle("on",on);$("#aiLabel").textContent=on?"Claude":"ローカル"},
-  async license(k){if(!k)return;const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k+"|TOWA|MONDOCOLO")))).map(b=>b.toString(16).padStart(2,"0")).join("");if(/^TOWA-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)&&(h.startsWith("0")||h.startsWith("a")||h.startsWith("f"))){S.settings.plan="PREMIUM";saveSettings();$("#planBadge").textContent="PREMIUM";toast("PREMIUMを有効にしました")}else toast("無効なキーです")}
+  aiState(){const on=!!S.settings.worker;$("#aiDot").classList.toggle("on",on);$("#aiLabel").textContent=on?"AI":"ローカル"},
+  async license(k){if(!k)return;const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k+"|MAI|MONDOCOLO")))).map(b=>b.toString(16).padStart(2,"0")).join("");if(/^MAI-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k)&&(h.startsWith("0")||h.startsWith("a")||h.startsWith("f"))){S.settings.plan="PREMIUM";saveSettings();$("#planBadge").textContent="PREMIUM";toast("PREMIUMを有効にしました")}else toast("無効なキーです")}
 };
 
 const WAKE={
@@ -1047,14 +1047,14 @@ const KIOSK={
 const VIDREC={
   on:false,
   async toggle(){if(this.on){this.mr.stop();return}const cs=AV.renderer.domElement.captureStream(30);let stream=cs;try{const ctx=VOICE.ac();const dst=ctx.createMediaStreamDestination();VOICE.analyser.connect(dst);stream=new MediaStream([...cs.getVideoTracks(),...dst.stream.getAudioTracks()])}catch(e){}
-    const mime=["video/webm;codecs=vp9,opus","video/webm","video/mp4"].find(m=>MediaRecorder.isTypeSupported(m))||"";this.mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});const ch=[];this.mr.ondataavailable=e=>ch.push(e.data);this.mr.onstop=()=>{this.on=false;$("#btnRecVideo").classList.remove("rec");const b=new Blob(ch,{type:this.mr.mimeType});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`TOWA_${S.persona.name}_${Date.now()}.${this.mr.mimeType.includes("mp4")?"mp4":"webm"}`;a.click();toast("動画を保存しました")};this.mr.start();this.on=true;$("#btnRecVideo").classList.add("rec");toast("録画中… もう一度押すと停止")}
+    const mime=["video/webm;codecs=vp9,opus","video/webm","video/mp4"].find(m=>MediaRecorder.isTypeSupported(m))||"";this.mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});const ch=[];this.mr.ondataavailable=e=>ch.push(e.data);this.mr.onstop=()=>{this.on=false;$("#btnRecVideo").classList.remove("rec");const b=new Blob(ch,{type:this.mr.mimeType});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`MONDOCOLO_AI_${S.persona.name}_${Date.now()}.${this.mr.mimeType.includes("mp4")?"mp4":"webm"}`;a.click();toast("動画を保存しました")};this.mr.start();this.on=true;$("#btnRecVideo").classList.add("rec");toast("録画中… もう一度押すと停止")}
 };
 
 const OB={
   step:0,
   show(){$("#ovOnboard").classList.add("show");this.render()},
   render(){$$("#obSteps i").forEach((i,k)=>i.classList.toggle("on",k<=this.step));const p=S.persona;const pages=[
-    `<div class="logo" style="justify-content:center;font-size:26px;margin:10px 0 20px"><div class="ring" style="width:40px;height:40px"><i></i></div>TOWA</div><h2 style="justify-content:center">永遠に生き続ける、あなた。</h2><p class="sub" style="text-align:center;line-height:2">声を録音し、顔を撮り、記憶を語る。<br>あなたは3Dアバターとなって、<br>大切な人といつまでも会話を続けます。</p><div class="hint">すべてのデータはこの端末の中に保存されます。<br>Claude AIを接続すると、より本人らしい会話ができます。</div><button class="btn wide" id="obNext" style="margin-top:16px">はじめる</button>`,
+    `<div class="logo" style="justify-content:center;font-size:22px;margin:10px 0 20px"><div class="ring" style="width:40px;height:40px"><i></i></div>MONDOCOLO AI</div><h2 style="justify-content:center">永遠に生き続ける、あなた。</h2><p class="sub" style="text-align:center;line-height:2">声を録音し、顔を撮り、記憶を語る。<br>あなたは3Dアバターとなって、<br>大切な人といつまでも会話を続けます。</p><button class="btn wide" id="obNext" style="margin-top:16px">はじめる</button>`,
     `<h2>誰のアバターを作りますか？</h2><label class="f">名前</label><input class="in" id="obName" value="${esc(p.name==="わたし"?"":p.name)}" placeholder="例: 山田 太郎"><label class="f">アバターの自称</label><input class="in" id="obSelf" placeholder="例: おじいちゃん / わし / 母さん"><label class="f">話し相手（家族）の呼び名</label><input class="in" id="obYou" placeholder="例: 太郎 / みんな"><label class="f">性格</label><div class="tags" id="obTraits">${TRAITS.map(t=>`<span class="tag">${t}</span>`).join("")}</div><div class="row" style="margin-top:16px"><button class="btn" id="obNext">次へ</button></div>`,
     `<h2>話し方の特徴</h2><p class="sub">アバターの話し方を決めます。方言や口ぐせを入れると一気に本人らしくなります。</p><label class="f">話し方</label><textarea class="in" id="obStyle" placeholder="例: 信州弁。語尾に「〜ずら」「〜だに」。ゆっくり穏やかに話す。"></textarea><label class="f">口ぐせ・大切な言葉（改行区切り）</label><textarea class="in" id="obPhr" placeholder="なんとかなるさ&#10;ありがとうな"></textarea><div class="row" style="margin-top:16px"><button class="btn" id="obNext">次へ</button></div>`,
     `<h2>準備ができました</h2><p class="sub" style="line-height:2">次におすすめの手順:</p><div class="list"><div class="item"><div class="body"><div class="t">1. 顔タブで正面写真を撮る</div><div class="d">アバターの顔になります</div></div></div><div class="item"><div class="body"><div class="t">2. 声タブで挨拶を録音する</div><div class="d">返事に本人の声が使われます</div></div></div><div class="item"><div class="body"><div class="t">3. 取材タブで質問に答える</div><div class="d">記憶が増えるほど本人らしくなります</div></div></div></div><button class="btn wide" id="obNext" style="margin-top:16px">アバターに会う</button>`];
@@ -1082,7 +1082,7 @@ async function boot(){
   if(S.persona.face)await AV.setFace(S.persona.face);else AV.drawFace(true);
   CHAT.init();MEM.init();IV.init();VB.init();FACE.init();CAPSULE.init();ALBUM.init();BACKUP.init();SET.init();
   $("#btnKiosk").onclick=()=>KIOSK.toggle();
-  $("#btnSnap").onclick=()=>{const a=document.createElement("a");a.href=AV.snapshot();a.download=`TOWA_${S.persona.name}.png`;a.click();AV.setEmotion("wink");toast("写真を保存しました")};
+  $("#btnSnap").onclick=()=>{const a=document.createElement("a");a.href=AV.snapshot();a.download=`MONDOCOLO_AI_${S.persona.name}.png`;a.click();AV.setEmotion("wink");toast("写真を保存しました")};
   $("#btnRecVideo").onclick=()=>VIDREC.toggle();
   $("#btnScene").onclick=()=>{const o=["stars","sakura","sunset","snow","fireflies","plain","photo"];S.settings.scene=o[(o.indexOf(S.settings.scene)+1)%o.length];saveSettings();$("#stScene").value=S.settings.scene;FX.seed();toast($("#stScene").selectedOptions[0].textContent)};
   $("#btnMute").onclick=()=>{S.settings.muted=!S.settings.muted;$("#btnMute").textContent=S.settings.muted?"🔇":"🔊";if(S.settings.muted)VOICE.stop();saveSettings()};$("#btnMute").textContent=S.settings.muted?"🔇":"🔊";
